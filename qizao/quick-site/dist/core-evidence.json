@@ -1,0 +1,1434 @@
+{
+  "created": "2026-11-20T17:28:40+08:00",
+  "mesh": {
+    "size": [
+      142.0,
+      37.0,
+      15.0
+    ],
+    "faces": 20,
+    "unit": "mm",
+    "sha256": "186f47afdb16537f79ccf63649e62f45b93e04e9b859f0c799e5875c4c998064"
+  },
+  "profile": "PLA / 0.24 mm / 0.4 mm · 测试配置",
+  "conditions": {
+    "quantity": 6,
+    "budget": 60,
+    "minutes": 260,
+    "delays": {
+      "small": 0,
+      "large": 0
+    },
+    "unavailable": [],
+    "milestone": {
+      "pieces": 2,
+      "minutes": 125
+    },
+    "requested_milestone": {
+      "pieces": 2,
+      "minutes": 125
+    },
+    "parallel": true,
+    "progress": null
+  },
+  "normal": "parallel-3-3",
+  "routes": [
+    {
+      "id": "small",
+      "name": "样机 A · 小幅面",
+      "cost": 40.97,
+      "first_upper": 166,
+      "upper_minutes": 414,
+      "tracks": [
+        {
+          "id": "small",
+          "name": "样机 A · 小幅面",
+          "quantity": 6,
+          "queue": [
+            15,
+            35
+          ],
+          "batches": [
+            {
+              "pieces": 2,
+              "seconds": 7136,
+              "earliest_start": 27.0,
+              "latest_start": 47.0,
+              "earliest_end": 146,
+              "latest_end": 166
+            },
+            {
+              "pieces": 2,
+              "seconds": 7136,
+              "earliest_start": 150.9333,
+              "latest_start": 170.9333,
+              "earliest_end": 270,
+              "latest_end": 290
+            },
+            {
+              "pieces": 2,
+              "seconds": 7136,
+              "earliest_start": 274.8667,
+              "latest_start": 294.8667,
+              "earliest_end": 394,
+              "latest_end": 414
+            }
+          ],
+          "measurements": [
+            {
+              "pieces": 2,
+              "repeats": 3,
+              "seconds": 7136,
+              "grams": 28.64,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "a8abbbc98739cecb26a921860148c408599ea3664e841d8ea9e2489f332c6b33",
+              "gcode_sha256": "1b70c5d5e79f4cf21c9b0b70bf1343b97cfa00f20fdf1760865fab6a5a0084ea",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "small-early-1-2-2-1",
+      "name": "样机 A · 小幅面 · 提前开小盘",
+      "cost": 40.94,
+      "first_upper": 231,
+      "upper_minutes": 419,
+      "tracks": [
+        {
+          "id": "small",
+          "name": "样机 A · 小幅面",
+          "quantity": 6,
+          "queue": [
+            15,
+            35
+          ],
+          "batches": [
+            {
+              "pieces": 1,
+              "seconds": 3547,
+              "earliest_start": 27.0,
+              "latest_start": 47.0,
+              "earliest_end": 87,
+              "latest_end": 107
+            },
+            {
+              "pieces": 2,
+              "seconds": 7136,
+              "earliest_start": 91.1167,
+              "latest_start": 111.1167,
+              "earliest_end": 211,
+              "latest_end": 231
+            },
+            {
+              "pieces": 2,
+              "seconds": 7136,
+              "earliest_start": 215.05,
+              "latest_start": 235.05,
+              "earliest_end": 334,
+              "latest_end": 354
+            },
+            {
+              "pieces": 1,
+              "seconds": 3547,
+              "earliest_start": 338.9833,
+              "latest_start": 358.9833,
+              "earliest_end": 399,
+              "latest_end": 419
+            }
+          ],
+          "measurements": [
+            {
+              "pieces": 1,
+              "repeats": 2,
+              "seconds": 3547,
+              "grams": 14.35,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "72f6e95c997308c3037505620b08fea4c73e9a4b13ef79d0ceeda83a503efa12",
+              "gcode_sha256": "afd9ee130ced5f5b68cf50c187f1d31ce2e9b9dd3d5f96e6fee77c515150be17",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            },
+            {
+              "pieces": 2,
+              "repeats": 2,
+              "seconds": 7136,
+              "grams": 28.64,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "a8abbbc98739cecb26a921860148c408599ea3664e841d8ea9e2489f332c6b33",
+              "gcode_sha256": "1b70c5d5e79f4cf21c9b0b70bf1343b97cfa00f20fdf1760865fab6a5a0084ea",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "large",
+      "name": "样机 B · 大幅面高速",
+      "cost": 57.86,
+      "first_upper": 161,
+      "upper_minutes": 347,
+      "tracks": [
+        {
+          "id": "large",
+          "name": "样机 B · 大幅面高速",
+          "quantity": 6,
+          "queue": [
+            20,
+            55
+          ],
+          "batches": [
+            {
+              "pieces": 2,
+              "seconds": 5407,
+              "earliest_start": 35.0,
+              "latest_start": 70.0,
+              "earliest_end": 126,
+              "latest_end": 161
+            },
+            {
+              "pieces": 4,
+              "seconds": 10860,
+              "earliest_start": 130.1167,
+              "latest_start": 165.1167,
+              "earliest_end": 312,
+              "latest_end": 347
+            }
+          ],
+          "measurements": [
+            {
+              "pieces": 2,
+              "repeats": 1,
+              "seconds": 5407,
+              "grams": 28.7,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "9f7a9be86f6694d91db60c359946fc8a2b42c28956b8ef1320959c2dabb2ec6b",
+              "gcode_sha256": "06a73916bae91c6915785a41fa41945a2a5195f791a22b666410a7f1db00739e",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            },
+            {
+              "pieces": 4,
+              "repeats": 1,
+              "seconds": 10860,
+              "grams": 57.28,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "07c5ebdec8e46f78370967e1dea199c5d1d2c52a30be9a12164e2d394e89a95d",
+              "gcode_sha256": "c4377f25c4271bcb3f7d94d50986a588976af92e0ffa940a7c1d99814c45a2cd",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "large-early-3-3",
+      "name": "样机 B · 大幅面高速 · 提前开小盘",
+      "cost": 57.71,
+      "first_upper": 206,
+      "upper_minutes": 346,
+      "tracks": [
+        {
+          "id": "large",
+          "name": "样机 B · 大幅面高速",
+          "quantity": 6,
+          "queue": [
+            20,
+            55
+          ],
+          "batches": [
+            {
+              "pieces": 3,
+              "seconds": 8105,
+              "earliest_start": 35.0,
+              "latest_start": 70.0,
+              "earliest_end": 171,
+              "latest_end": 206
+            },
+            {
+              "pieces": 3,
+              "seconds": 8105,
+              "earliest_start": 175.0833,
+              "latest_start": 210.0833,
+              "earliest_end": 311,
+              "latest_end": 346
+            }
+          ],
+          "measurements": [
+            {
+              "pieces": 3,
+              "repeats": 2,
+              "seconds": 8105,
+              "grams": 42.96,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "dabe074bb546d6f1a2253e716ef444777a2c07ea712534eb7b0510cd3d949848",
+              "gcode_sha256": "de16656a81a60ef9be2f311d403aa1bd9e72e0029f775589819c122006b4a364",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "parallel-1-5",
+      "name": "双机分单 · 1 件 + 5 件",
+      "cost": 55.1,
+      "first_upper": 116,
+      "upper_minutes": 302,
+      "tracks": [
+        {
+          "id": "small",
+          "name": "样机 A · 小幅面",
+          "quantity": 1,
+          "queue": [
+            15,
+            35
+          ],
+          "batches": [
+            {
+              "pieces": 1,
+              "seconds": 3547,
+              "earliest_start": 27.0,
+              "latest_start": 47.0,
+              "earliest_end": 87,
+              "latest_end": 107
+            }
+          ],
+          "measurements": [
+            {
+              "pieces": 1,
+              "repeats": 1,
+              "seconds": 3547,
+              "grams": 14.35,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "72f6e95c997308c3037505620b08fea4c73e9a4b13ef79d0ceeda83a503efa12",
+              "gcode_sha256": "afd9ee130ced5f5b68cf50c187f1d31ce2e9b9dd3d5f96e6fee77c515150be17",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            }
+          ]
+        },
+        {
+          "id": "large",
+          "name": "样机 B · 大幅面高速",
+          "quantity": 5,
+          "queue": [
+            20,
+            55
+          ],
+          "batches": [
+            {
+              "pieces": 1,
+              "seconds": 2731,
+              "earliest_start": 35.0,
+              "latest_start": 70.0,
+              "earliest_end": 81,
+              "latest_end": 116
+            },
+            {
+              "pieces": 4,
+              "seconds": 10860,
+              "earliest_start": 85.5167,
+              "latest_start": 120.5167,
+              "earliest_end": 267,
+              "latest_end": 302
+            }
+          ],
+          "measurements": [
+            {
+              "pieces": 1,
+              "repeats": 1,
+              "seconds": 2731,
+              "grams": 14.28,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "516554e59f985ba497f1c1e08352f3a3c07b4a3e0220a81adc1a26e0dd90d8db",
+              "gcode_sha256": "c085048e628c544dc6916969919c326be6aa40c32a9efa1a22cbf678ddc69d29",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            },
+            {
+              "pieces": 4,
+              "repeats": 1,
+              "seconds": 10860,
+              "grams": 57.28,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "07c5ebdec8e46f78370967e1dea199c5d1d2c52a30be9a12164e2d394e89a95d",
+              "gcode_sha256": "c4377f25c4271bcb3f7d94d50986a588976af92e0ffa940a7c1d99814c45a2cd",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "parallel-1-5-early-1_2-3",
+      "name": "双机分单 · 1 件 + 5 件 · 提前开小盘",
+      "cost": 54.92,
+      "first_upper": 161,
+      "upper_minutes": 301,
+      "tracks": [
+        {
+          "id": "small",
+          "name": "样机 A · 小幅面",
+          "quantity": 1,
+          "queue": [
+            15,
+            35
+          ],
+          "batches": [
+            {
+              "pieces": 1,
+              "seconds": 3547,
+              "earliest_start": 27.0,
+              "latest_start": 47.0,
+              "earliest_end": 87,
+              "latest_end": 107
+            }
+          ],
+          "measurements": [
+            {
+              "pieces": 1,
+              "repeats": 1,
+              "seconds": 3547,
+              "grams": 14.35,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "72f6e95c997308c3037505620b08fea4c73e9a4b13ef79d0ceeda83a503efa12",
+              "gcode_sha256": "afd9ee130ced5f5b68cf50c187f1d31ce2e9b9dd3d5f96e6fee77c515150be17",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            }
+          ]
+        },
+        {
+          "id": "large",
+          "name": "样机 B · 大幅面高速",
+          "quantity": 5,
+          "queue": [
+            20,
+            55
+          ],
+          "batches": [
+            {
+              "pieces": 2,
+              "seconds": 5407,
+              "earliest_start": 35.0,
+              "latest_start": 70.0,
+              "earliest_end": 126,
+              "latest_end": 161
+            },
+            {
+              "pieces": 3,
+              "seconds": 8105,
+              "earliest_start": 130.1167,
+              "latest_start": 165.1167,
+              "earliest_end": 266,
+              "latest_end": 301
+            }
+          ],
+          "measurements": [
+            {
+              "pieces": 2,
+              "repeats": 1,
+              "seconds": 5407,
+              "grams": 28.7,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "9f7a9be86f6694d91db60c359946fc8a2b42c28956b8ef1320959c2dabb2ec6b",
+              "gcode_sha256": "06a73916bae91c6915785a41fa41945a2a5195f791a22b666410a7f1db00739e",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            },
+            {
+              "pieces": 3,
+              "repeats": 1,
+              "seconds": 8105,
+              "grams": 42.96,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "dabe074bb546d6f1a2253e716ef444777a2c07ea712534eb7b0510cd3d949848",
+              "gcode_sha256": "de16656a81a60ef9be2f311d403aa1bd9e72e0029f775589819c122006b4a364",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "parallel-2-4",
+      "name": "双机分单 · 2 件 + 4 件",
+      "cost": 52.27,
+      "first_upper": 166,
+      "upper_minutes": 251,
+      "tracks": [
+        {
+          "id": "small",
+          "name": "样机 A · 小幅面",
+          "quantity": 2,
+          "queue": [
+            15,
+            35
+          ],
+          "batches": [
+            {
+              "pieces": 2,
+              "seconds": 7136,
+              "earliest_start": 27.0,
+              "latest_start": 47.0,
+              "earliest_end": 146,
+              "latest_end": 166
+            }
+          ],
+          "measurements": [
+            {
+              "pieces": 2,
+              "repeats": 1,
+              "seconds": 7136,
+              "grams": 28.64,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "a8abbbc98739cecb26a921860148c408599ea3664e841d8ea9e2489f332c6b33",
+              "gcode_sha256": "1b70c5d5e79f4cf21c9b0b70bf1343b97cfa00f20fdf1760865fab6a5a0084ea",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            }
+          ]
+        },
+        {
+          "id": "large",
+          "name": "样机 B · 大幅面高速",
+          "quantity": 4,
+          "queue": [
+            20,
+            55
+          ],
+          "batches": [
+            {
+              "pieces": 4,
+              "seconds": 10860,
+              "earliest_start": 35.0,
+              "latest_start": 70.0,
+              "earliest_end": 216,
+              "latest_end": 251
+            }
+          ],
+          "measurements": [
+            {
+              "pieces": 4,
+              "repeats": 1,
+              "seconds": 10860,
+              "grams": 57.28,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "07c5ebdec8e46f78370967e1dea199c5d1d2c52a30be9a12164e2d394e89a95d",
+              "gcode_sha256": "c4377f25c4271bcb3f7d94d50986a588976af92e0ffa940a7c1d99814c45a2cd",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "parallel-2-4-early-1-1_4",
+      "name": "双机分单 · 2 件 + 4 件 · 提前开小盘",
+      "cost": 52.23,
+      "first_upper": 171,
+      "upper_minutes": 251,
+      "tracks": [
+        {
+          "id": "small",
+          "name": "样机 A · 小幅面",
+          "quantity": 2,
+          "queue": [
+            15,
+            35
+          ],
+          "batches": [
+            {
+              "pieces": 1,
+              "seconds": 3547,
+              "earliest_start": 27.0,
+              "latest_start": 47.0,
+              "earliest_end": 87,
+              "latest_end": 107
+            },
+            {
+              "pieces": 1,
+              "seconds": 3547,
+              "earliest_start": 91.1167,
+              "latest_start": 111.1167,
+              "earliest_end": 151,
+              "latest_end": 171
+            }
+          ],
+          "measurements": [
+            {
+              "pieces": 1,
+              "repeats": 2,
+              "seconds": 3547,
+              "grams": 14.35,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "72f6e95c997308c3037505620b08fea4c73e9a4b13ef79d0ceeda83a503efa12",
+              "gcode_sha256": "afd9ee130ced5f5b68cf50c187f1d31ce2e9b9dd3d5f96e6fee77c515150be17",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            }
+          ]
+        },
+        {
+          "id": "large",
+          "name": "样机 B · 大幅面高速",
+          "quantity": 4,
+          "queue": [
+            20,
+            55
+          ],
+          "batches": [
+            {
+              "pieces": 4,
+              "seconds": 10860,
+              "earliest_start": 35.0,
+              "latest_start": 70.0,
+              "earliest_end": 216,
+              "latest_end": 251
+            }
+          ],
+          "measurements": [
+            {
+              "pieces": 4,
+              "repeats": 1,
+              "seconds": 10860,
+              "grams": 57.28,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "07c5ebdec8e46f78370967e1dea199c5d1d2c52a30be9a12164e2d394e89a95d",
+              "gcode_sha256": "c4377f25c4271bcb3f7d94d50986a588976af92e0ffa940a7c1d99814c45a2cd",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "parallel-2-4-early-1-1_1-3",
+      "name": "双机分单 · 2 件 + 4 件 · 提前开小盘",
+      "cost": 52.16,
+      "first_upper": 116,
+      "upper_minutes": 256,
+      "tracks": [
+        {
+          "id": "small",
+          "name": "样机 A · 小幅面",
+          "quantity": 2,
+          "queue": [
+            15,
+            35
+          ],
+          "batches": [
+            {
+              "pieces": 1,
+              "seconds": 3547,
+              "earliest_start": 27.0,
+              "latest_start": 47.0,
+              "earliest_end": 87,
+              "latest_end": 107
+            },
+            {
+              "pieces": 1,
+              "seconds": 3547,
+              "earliest_start": 91.1167,
+              "latest_start": 111.1167,
+              "earliest_end": 151,
+              "latest_end": 171
+            }
+          ],
+          "measurements": [
+            {
+              "pieces": 1,
+              "repeats": 2,
+              "seconds": 3547,
+              "grams": 14.35,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "72f6e95c997308c3037505620b08fea4c73e9a4b13ef79d0ceeda83a503efa12",
+              "gcode_sha256": "afd9ee130ced5f5b68cf50c187f1d31ce2e9b9dd3d5f96e6fee77c515150be17",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            }
+          ]
+        },
+        {
+          "id": "large",
+          "name": "样机 B · 大幅面高速",
+          "quantity": 4,
+          "queue": [
+            20,
+            55
+          ],
+          "batches": [
+            {
+              "pieces": 1,
+              "seconds": 2731,
+              "earliest_start": 35.0,
+              "latest_start": 70.0,
+              "earliest_end": 81,
+              "latest_end": 116
+            },
+            {
+              "pieces": 3,
+              "seconds": 8105,
+              "earliest_start": 85.5167,
+              "latest_start": 120.5167,
+              "earliest_end": 221,
+              "latest_end": 256
+            }
+          ],
+          "measurements": [
+            {
+              "pieces": 1,
+              "repeats": 1,
+              "seconds": 2731,
+              "grams": 14.28,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "516554e59f985ba497f1c1e08352f3a3c07b4a3e0220a81adc1a26e0dd90d8db",
+              "gcode_sha256": "c085048e628c544dc6916969919c326be6aa40c32a9efa1a22cbf678ddc69d29",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            },
+            {
+              "pieces": 3,
+              "repeats": 1,
+              "seconds": 8105,
+              "grams": 42.96,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "dabe074bb546d6f1a2253e716ef444777a2c07ea712534eb7b0510cd3d949848",
+              "gcode_sha256": "de16656a81a60ef9be2f311d403aa1bd9e72e0029f775589819c122006b4a364",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "parallel-2-4-early-1-1_2-2",
+      "name": "双机分单 · 2 件 + 4 件 · 提前开小盘",
+      "cost": 52.14,
+      "first_upper": 161,
+      "upper_minutes": 256,
+      "tracks": [
+        {
+          "id": "small",
+          "name": "样机 A · 小幅面",
+          "quantity": 2,
+          "queue": [
+            15,
+            35
+          ],
+          "batches": [
+            {
+              "pieces": 1,
+              "seconds": 3547,
+              "earliest_start": 27.0,
+              "latest_start": 47.0,
+              "earliest_end": 87,
+              "latest_end": 107
+            },
+            {
+              "pieces": 1,
+              "seconds": 3547,
+              "earliest_start": 91.1167,
+              "latest_start": 111.1167,
+              "earliest_end": 151,
+              "latest_end": 171
+            }
+          ],
+          "measurements": [
+            {
+              "pieces": 1,
+              "repeats": 2,
+              "seconds": 3547,
+              "grams": 14.35,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "72f6e95c997308c3037505620b08fea4c73e9a4b13ef79d0ceeda83a503efa12",
+              "gcode_sha256": "afd9ee130ced5f5b68cf50c187f1d31ce2e9b9dd3d5f96e6fee77c515150be17",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            }
+          ]
+        },
+        {
+          "id": "large",
+          "name": "样机 B · 大幅面高速",
+          "quantity": 4,
+          "queue": [
+            20,
+            55
+          ],
+          "batches": [
+            {
+              "pieces": 2,
+              "seconds": 5407,
+              "earliest_start": 35.0,
+              "latest_start": 70.0,
+              "earliest_end": 126,
+              "latest_end": 161
+            },
+            {
+              "pieces": 2,
+              "seconds": 5407,
+              "earliest_start": 130.1167,
+              "latest_start": 165.1167,
+              "earliest_end": 221,
+              "latest_end": 256
+            }
+          ],
+          "measurements": [
+            {
+              "pieces": 2,
+              "repeats": 2,
+              "seconds": 5407,
+              "grams": 28.7,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "9f7a9be86f6694d91db60c359946fc8a2b42c28956b8ef1320959c2dabb2ec6b",
+              "gcode_sha256": "06a73916bae91c6915785a41fa41945a2a5195f791a22b666410a7f1db00739e",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "parallel-3-3",
+      "name": "双机分单 · 3 件 + 3 件",
+      "cost": 49.32,
+      "first_upper": 166,
+      "upper_minutes": 231,
+      "tracks": [
+        {
+          "id": "small",
+          "name": "样机 A · 小幅面",
+          "quantity": 3,
+          "queue": [
+            15,
+            35
+          ],
+          "batches": [
+            {
+              "pieces": 2,
+              "seconds": 7136,
+              "earliest_start": 27.0,
+              "latest_start": 47.0,
+              "earliest_end": 146,
+              "latest_end": 166
+            },
+            {
+              "pieces": 1,
+              "seconds": 3547,
+              "earliest_start": 150.9333,
+              "latest_start": 170.9333,
+              "earliest_end": 211,
+              "latest_end": 231
+            }
+          ],
+          "measurements": [
+            {
+              "pieces": 2,
+              "repeats": 1,
+              "seconds": 7136,
+              "grams": 28.64,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "a8abbbc98739cecb26a921860148c408599ea3664e841d8ea9e2489f332c6b33",
+              "gcode_sha256": "1b70c5d5e79f4cf21c9b0b70bf1343b97cfa00f20fdf1760865fab6a5a0084ea",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            },
+            {
+              "pieces": 1,
+              "repeats": 1,
+              "seconds": 3547,
+              "grams": 14.35,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "72f6e95c997308c3037505620b08fea4c73e9a4b13ef79d0ceeda83a503efa12",
+              "gcode_sha256": "afd9ee130ced5f5b68cf50c187f1d31ce2e9b9dd3d5f96e6fee77c515150be17",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            }
+          ]
+        },
+        {
+          "id": "large",
+          "name": "样机 B · 大幅面高速",
+          "quantity": 3,
+          "queue": [
+            20,
+            55
+          ],
+          "batches": [
+            {
+              "pieces": 3,
+              "seconds": 8105,
+              "earliest_start": 35.0,
+              "latest_start": 70.0,
+              "earliest_end": 171,
+              "latest_end": 206
+            }
+          ],
+          "measurements": [
+            {
+              "pieces": 3,
+              "repeats": 1,
+              "seconds": 8105,
+              "grams": 42.96,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "dabe074bb546d6f1a2253e716ef444777a2c07ea712534eb7b0510cd3d949848",
+              "gcode_sha256": "de16656a81a60ef9be2f311d403aa1bd9e72e0029f775589819c122006b4a364",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "parallel-3-3-early-1-2_1-2",
+      "name": "双机分单 · 3 件 + 3 件 · 提前开小盘",
+      "cost": 49.41,
+      "first_upper": 116,
+      "upper_minutes": 231,
+      "tracks": [
+        {
+          "id": "small",
+          "name": "样机 A · 小幅面",
+          "quantity": 3,
+          "queue": [
+            15,
+            35
+          ],
+          "batches": [
+            {
+              "pieces": 1,
+              "seconds": 3547,
+              "earliest_start": 27.0,
+              "latest_start": 47.0,
+              "earliest_end": 87,
+              "latest_end": 107
+            },
+            {
+              "pieces": 2,
+              "seconds": 7136,
+              "earliest_start": 91.1167,
+              "latest_start": 111.1167,
+              "earliest_end": 211,
+              "latest_end": 231
+            }
+          ],
+          "measurements": [
+            {
+              "pieces": 1,
+              "repeats": 1,
+              "seconds": 3547,
+              "grams": 14.35,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "72f6e95c997308c3037505620b08fea4c73e9a4b13ef79d0ceeda83a503efa12",
+              "gcode_sha256": "afd9ee130ced5f5b68cf50c187f1d31ce2e9b9dd3d5f96e6fee77c515150be17",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            },
+            {
+              "pieces": 2,
+              "repeats": 1,
+              "seconds": 7136,
+              "grams": 28.64,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "a8abbbc98739cecb26a921860148c408599ea3664e841d8ea9e2489f332c6b33",
+              "gcode_sha256": "1b70c5d5e79f4cf21c9b0b70bf1343b97cfa00f20fdf1760865fab6a5a0084ea",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            }
+          ]
+        },
+        {
+          "id": "large",
+          "name": "样机 B · 大幅面高速",
+          "quantity": 3,
+          "queue": [
+            20,
+            55
+          ],
+          "batches": [
+            {
+              "pieces": 1,
+              "seconds": 2731,
+              "earliest_start": 35.0,
+              "latest_start": 70.0,
+              "earliest_end": 81,
+              "latest_end": 116
+            },
+            {
+              "pieces": 2,
+              "seconds": 5407,
+              "earliest_start": 85.5167,
+              "latest_start": 120.5167,
+              "earliest_end": 176,
+              "latest_end": 211
+            }
+          ],
+          "measurements": [
+            {
+              "pieces": 1,
+              "repeats": 1,
+              "seconds": 2731,
+              "grams": 14.28,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "516554e59f985ba497f1c1e08352f3a3c07b4a3e0220a81adc1a26e0dd90d8db",
+              "gcode_sha256": "c085048e628c544dc6916969919c326be6aa40c32a9efa1a22cbf678ddc69d29",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            },
+            {
+              "pieces": 2,
+              "repeats": 1,
+              "seconds": 5407,
+              "grams": 28.7,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "9f7a9be86f6694d91db60c359946fc8a2b42c28956b8ef1320959c2dabb2ec6b",
+              "gcode_sha256": "06a73916bae91c6915785a41fa41945a2a5195f791a22b666410a7f1db00739e",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "parallel-4-2",
+      "name": "双机分单 · 4 件 + 2 件",
+      "cost": 46.57,
+      "first_upper": 161,
+      "upper_minutes": 290,
+      "tracks": [
+        {
+          "id": "small",
+          "name": "样机 A · 小幅面",
+          "quantity": 4,
+          "queue": [
+            15,
+            35
+          ],
+          "batches": [
+            {
+              "pieces": 2,
+              "seconds": 7136,
+              "earliest_start": 27.0,
+              "latest_start": 47.0,
+              "earliest_end": 146,
+              "latest_end": 166
+            },
+            {
+              "pieces": 2,
+              "seconds": 7136,
+              "earliest_start": 150.9333,
+              "latest_start": 170.9333,
+              "earliest_end": 270,
+              "latest_end": 290
+            }
+          ],
+          "measurements": [
+            {
+              "pieces": 2,
+              "repeats": 2,
+              "seconds": 7136,
+              "grams": 28.64,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "a8abbbc98739cecb26a921860148c408599ea3664e841d8ea9e2489f332c6b33",
+              "gcode_sha256": "1b70c5d5e79f4cf21c9b0b70bf1343b97cfa00f20fdf1760865fab6a5a0084ea",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            }
+          ]
+        },
+        {
+          "id": "large",
+          "name": "样机 B · 大幅面高速",
+          "quantity": 2,
+          "queue": [
+            20,
+            55
+          ],
+          "batches": [
+            {
+              "pieces": 2,
+              "seconds": 5407,
+              "earliest_start": 35.0,
+              "latest_start": 70.0,
+              "earliest_end": 126,
+              "latest_end": 161
+            }
+          ],
+          "measurements": [
+            {
+              "pieces": 2,
+              "repeats": 1,
+              "seconds": 5407,
+              "grams": 28.7,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "9f7a9be86f6694d91db60c359946fc8a2b42c28956b8ef1320959c2dabb2ec6b",
+              "gcode_sha256": "06a73916bae91c6915785a41fa41945a2a5195f791a22b666410a7f1db00739e",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "parallel-4-2-early-1-2-1_2",
+      "name": "双机分单 · 4 件 + 2 件 · 提前开小盘",
+      "cost": 46.54,
+      "first_upper": 161,
+      "upper_minutes": 295,
+      "tracks": [
+        {
+          "id": "small",
+          "name": "样机 A · 小幅面",
+          "quantity": 4,
+          "queue": [
+            15,
+            35
+          ],
+          "batches": [
+            {
+              "pieces": 1,
+              "seconds": 3547,
+              "earliest_start": 27.0,
+              "latest_start": 47.0,
+              "earliest_end": 87,
+              "latest_end": 107
+            },
+            {
+              "pieces": 2,
+              "seconds": 7136,
+              "earliest_start": 91.1167,
+              "latest_start": 111.1167,
+              "earliest_end": 211,
+              "latest_end": 231
+            },
+            {
+              "pieces": 1,
+              "seconds": 3547,
+              "earliest_start": 215.05,
+              "latest_start": 235.05,
+              "earliest_end": 275,
+              "latest_end": 295
+            }
+          ],
+          "measurements": [
+            {
+              "pieces": 1,
+              "repeats": 2,
+              "seconds": 3547,
+              "grams": 14.35,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "72f6e95c997308c3037505620b08fea4c73e9a4b13ef79d0ceeda83a503efa12",
+              "gcode_sha256": "afd9ee130ced5f5b68cf50c187f1d31ce2e9b9dd3d5f96e6fee77c515150be17",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            },
+            {
+              "pieces": 2,
+              "repeats": 1,
+              "seconds": 7136,
+              "grams": 28.64,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "a8abbbc98739cecb26a921860148c408599ea3664e841d8ea9e2489f332c6b33",
+              "gcode_sha256": "1b70c5d5e79f4cf21c9b0b70bf1343b97cfa00f20fdf1760865fab6a5a0084ea",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            }
+          ]
+        },
+        {
+          "id": "large",
+          "name": "样机 B · 大幅面高速",
+          "quantity": 2,
+          "queue": [
+            20,
+            55
+          ],
+          "batches": [
+            {
+              "pieces": 2,
+              "seconds": 5407,
+              "earliest_start": 35.0,
+              "latest_start": 70.0,
+              "earliest_end": 126,
+              "latest_end": 161
+            }
+          ],
+          "measurements": [
+            {
+              "pieces": 2,
+              "repeats": 1,
+              "seconds": 5407,
+              "grams": 28.7,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "9f7a9be86f6694d91db60c359946fc8a2b42c28956b8ef1320959c2dabb2ec6b",
+              "gcode_sha256": "06a73916bae91c6915785a41fa41945a2a5195f791a22b666410a7f1db00739e",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "parallel-4-2-early-1-2-1_1-1",
+      "name": "双机分单 · 4 件 + 2 件 · 提前开小盘",
+      "cost": 46.65,
+      "first_upper": 116,
+      "upper_minutes": 295,
+      "tracks": [
+        {
+          "id": "small",
+          "name": "样机 A · 小幅面",
+          "quantity": 4,
+          "queue": [
+            15,
+            35
+          ],
+          "batches": [
+            {
+              "pieces": 1,
+              "seconds": 3547,
+              "earliest_start": 27.0,
+              "latest_start": 47.0,
+              "earliest_end": 87,
+              "latest_end": 107
+            },
+            {
+              "pieces": 2,
+              "seconds": 7136,
+              "earliest_start": 91.1167,
+              "latest_start": 111.1167,
+              "earliest_end": 211,
+              "latest_end": 231
+            },
+            {
+              "pieces": 1,
+              "seconds": 3547,
+              "earliest_start": 215.05,
+              "latest_start": 235.05,
+              "earliest_end": 275,
+              "latest_end": 295
+            }
+          ],
+          "measurements": [
+            {
+              "pieces": 1,
+              "repeats": 2,
+              "seconds": 3547,
+              "grams": 14.35,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "72f6e95c997308c3037505620b08fea4c73e9a4b13ef79d0ceeda83a503efa12",
+              "gcode_sha256": "afd9ee130ced5f5b68cf50c187f1d31ce2e9b9dd3d5f96e6fee77c515150be17",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            },
+            {
+              "pieces": 2,
+              "repeats": 1,
+              "seconds": 7136,
+              "grams": 28.64,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "a8abbbc98739cecb26a921860148c408599ea3664e841d8ea9e2489f332c6b33",
+              "gcode_sha256": "1b70c5d5e79f4cf21c9b0b70bf1343b97cfa00f20fdf1760865fab6a5a0084ea",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            }
+          ]
+        },
+        {
+          "id": "large",
+          "name": "样机 B · 大幅面高速",
+          "quantity": 2,
+          "queue": [
+            20,
+            55
+          ],
+          "batches": [
+            {
+              "pieces": 1,
+              "seconds": 2731,
+              "earliest_start": 35.0,
+              "latest_start": 70.0,
+              "earliest_end": 81,
+              "latest_end": 116
+            },
+            {
+              "pieces": 1,
+              "seconds": 2731,
+              "earliest_start": 85.5167,
+              "latest_start": 120.5167,
+              "earliest_end": 132,
+              "latest_end": 167
+            }
+          ],
+          "measurements": [
+            {
+              "pieces": 1,
+              "repeats": 2,
+              "seconds": 2731,
+              "grams": 14.28,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "516554e59f985ba497f1c1e08352f3a3c07b4a3e0220a81adc1a26e0dd90d8db",
+              "gcode_sha256": "c085048e628c544dc6916969919c326be6aa40c32a9efa1a22cbf678ddc69d29",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "parallel-5-1",
+      "name": "双机分单 · 5 件 + 1 件",
+      "cost": 43.8,
+      "first_upper": 116,
+      "upper_minutes": 354,
+      "tracks": [
+        {
+          "id": "small",
+          "name": "样机 A · 小幅面",
+          "quantity": 5,
+          "queue": [
+            15,
+            35
+          ],
+          "batches": [
+            {
+              "pieces": 1,
+              "seconds": 3547,
+              "earliest_start": 27.0,
+              "latest_start": 47.0,
+              "earliest_end": 87,
+              "latest_end": 107
+            },
+            {
+              "pieces": 2,
+              "seconds": 7136,
+              "earliest_start": 91.1167,
+              "latest_start": 111.1167,
+              "earliest_end": 211,
+              "latest_end": 231
+            },
+            {
+              "pieces": 2,
+              "seconds": 7136,
+              "earliest_start": 215.05,
+              "latest_start": 235.05,
+              "earliest_end": 334,
+              "latest_end": 354
+            }
+          ],
+          "measurements": [
+            {
+              "pieces": 1,
+              "repeats": 1,
+              "seconds": 3547,
+              "grams": 14.35,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "72f6e95c997308c3037505620b08fea4c73e9a4b13ef79d0ceeda83a503efa12",
+              "gcode_sha256": "afd9ee130ced5f5b68cf50c187f1d31ce2e9b9dd3d5f96e6fee77c515150be17",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            },
+            {
+              "pieces": 2,
+              "repeats": 2,
+              "seconds": 7136,
+              "grams": 28.64,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "a8abbbc98739cecb26a921860148c408599ea3664e841d8ea9e2489f332c6b33",
+              "gcode_sha256": "1b70c5d5e79f4cf21c9b0b70bf1343b97cfa00f20fdf1760865fab6a5a0084ea",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            }
+          ]
+        },
+        {
+          "id": "large",
+          "name": "样机 B · 大幅面高速",
+          "quantity": 1,
+          "queue": [
+            20,
+            55
+          ],
+          "batches": [
+            {
+              "pieces": 1,
+              "seconds": 2731,
+              "earliest_start": 35.0,
+              "latest_start": 70.0,
+              "earliest_end": 81,
+              "latest_end": 116
+            }
+          ],
+          "measurements": [
+            {
+              "pieces": 1,
+              "repeats": 1,
+              "seconds": 2731,
+              "grams": 14.28,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "516554e59f985ba497f1c1e08352f3a3c07b4a3e0220a81adc1a26e0dd90d8db",
+              "gcode_sha256": "c085048e628c544dc6916969919c326be6aa40c32a9efa1a22cbf678ddc69d29",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "recovery": {
+    "conditions": {
+      "quantity": 6,
+      "budget": 60,
+      "minutes": 320,
+      "delays": {
+        "small": 0,
+        "large": 0
+      },
+      "unavailable": [
+        "large"
+      ],
+      "milestone": null,
+      "requested_milestone": {
+        "pieces": 2,
+        "minutes": null
+      },
+      "parallel": true,
+      "progress": {
+        "accepted": 2,
+        "spent": 14,
+        "ready_in": {},
+        "remaining": 4
+      }
+    },
+    "route": {
+      "id": "small",
+      "name": "样机 A · 小幅面",
+      "cost": 41.31,
+      "first_upper": null,
+      "upper_minutes": 290,
+      "tracks": [
+        {
+          "id": "small",
+          "name": "样机 A · 小幅面",
+          "quantity": 4,
+          "queue": [
+            15,
+            35
+          ],
+          "batches": [
+            {
+              "pieces": 2,
+              "seconds": 7136,
+              "earliest_start": 27.0,
+              "latest_start": 47.0,
+              "earliest_end": 146,
+              "latest_end": 166
+            },
+            {
+              "pieces": 2,
+              "seconds": 7136,
+              "earliest_start": 150.9333,
+              "latest_start": 170.9333,
+              "earliest_end": 270,
+              "latest_end": 290
+            }
+          ],
+          "measurements": [
+            {
+              "pieces": 2,
+              "repeats": 2,
+              "seconds": 7136,
+              "grams": 28.64,
+              "engine": "PrusaSlicer 2.9.4",
+              "plate_sha256": "a8abbbc98739cecb26a921860148c408599ea3664e841d8ea9e2489f332c6b33",
+              "gcode_sha256": "1b70c5d5e79f4cf21c9b0b70bf1343b97cfa00f20fdf1760865fab6a5a0084ea",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            }
+          ]
+        }
+      ]
+    },
+    "full_run": 414
+  }
+}

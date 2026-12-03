@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>起造 · 校园工坊交付智能体</title>
+  <link href="/style.css" rel="stylesheet">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="top"><div class="wrap brand"><strong>起造</strong><span>上海交大 · 校园工坊</span><span id="connection" class="connection">检查切片工具…</span></div></header>
+  <main class="wrap">
+    <section class="intro">
+      <div><p class="eyebrow">交我创 · 校园工坊交付智能体</p><h1>这批零件，能按时交吗？</h1>
+      <p>上传 STL。先查模型，再按真实切片结果比较首批、全量和排队余量。</p></div>
+      <div class="scenario"><span>演示任务</span><b>6 件桌面展示支架</b><small id="source">使用模拟设备、价格与排队区间</small></div>
+    </section>
+    <section class="panel campus-live" aria-labelledby="campus-live-title">
+      <div class="section-head">
+        <h2 id="campus-live-title">按学校当前条件规划</h2>
+        <div class="export-actions">
+          <button type="button" class="secondary" id="campus-refresh">读取学校数据并重排</button>
+          <button type="button" class="quiet" id="campus-export" disabled>下载学校选点方案</button>
+        </div>
+      </div>
+      <p id="campus-freshness" class="micro" aria-live="polite">正在读取学校的材料和队列…</p>
+      <div class="campus-choices">
+        <label>学校材料<select id="campus-material" disabled></select></label>
+        <label>学校颜色<select id="campus-color" disabled></select></label>
+        <label>已确认的校历时段
+          <select id="campus-period">
+            <option value="">待确认</option><option value="term">学期内</option><option value="break">寒暑假</option>
+          </select>
+        </label>
+        <label>取件预留（分）<input type="number" id="campus-pickup" min="1" max="120" step="1" value="15"></label>
+      </div>
+      <div id="campus-options"></div>
+      <p class="micro">首批和全量限时沿用下方表单。选点依据为校方目录、排队与取件时段。<a href="https://make.sjtu.edu.cn/thdprint/upload" target="_blank" rel="noopener">查看学校原页面</a>，向加工方确认完工时间。</p>
+    </section>
+    <div class="workspace">
+      <section class="panel inputs" aria-labelledby="task">
+        <h2 id="task">制作条件</h2>
+        <form id="job" inert>
+          <div class="file">
+            <label>上传 STL<input type="file" id="file" accept=".stl"></label>
+            <small id="file-name">当前使用内置展示支架</small>
+            <div class="model-options">
+              <label for="unit">文件导出单位</label>
+              <select id="unit" disabled><option value="mm">毫米</option><option value="cm">厘米</option><option value="in">英寸</option></select>
+            </div>
+            <small>STL 不包含可靠的单位信息。支持 2 MiB 以内、最多 20,000 面的闭合网格。</small>
+            <div id="mesh-check" aria-live="polite"></div>
+            <a class="sample-link" href="/sample.stl" download="qizao-stand.stl">下载示例 STL</a>
+          </div>
+          <section class="brief-pane" aria-labelledby="brief-title">
+            <h3 id="brief-title">工坊智能体</h3>
+            <p class="micro" id="model-status" aria-live="polite">正在检查模型配置…</p>
+            <a class="sample-link" id="model-guide" href="https://apps.hpc.sjtu.edu.cn/posts/claw-guide-sjtu-api" target="_blank" rel="noopener" hidden>致远一号模型接入指南</a>
+            <div id="brief-controls" hidden>
+              <label class="sr-only" for="brief">制作需求或问题</label>
+              <textarea id="brief" maxlength="500" rows="2" placeholder="按下方条件查一下能不能准时交。如果赶不上，首批可以稍晚。"></textarea>
+              <p class="micro">分析使用下方表单，模型只接收问题与待比较的调整项。</p>
+              <button type="button" id="ask-agent" class="primary">让智能体分析</button>
+              <button type="button" id="extract" class="secondary">从文字填写条件</button>
+            </div>
+            <p class="micro" id="assist-status" aria-live="polite" hidden></p>
+          </section>
+          <div class="fields">
+            <label>数量（件）<input id="quantity" type="number" min="1" max="16" step="1" value="6" required></label>
+            <label>预算（元）<input id="budget" type="number" min="0.01" max="10000" step="0.01" value="60" required></label>
+            <label>全量（分）<input id="minutes" type="number" min="1" max="10080" step="1" value="260" required></label>
+          </div>
+          <fieldset>
+            <legend>交付方式</legend>
+            <label class="check"><input id="parallel" type="checkbox" checked>允许两台设备并行加工</label>
+            <label class="check"><input id="milestone" type="checkbox" checked>需要先拿到一部分</label>
+            <div class="fields two" id="first-fields">
+              <label>首批（件）<input id="first-pieces" type="number" min="1" max="15" step="1" value="2" required></label>
+              <label>首批期限（分钟）<input id="first-minutes" type="number" min="1" max="10080" step="1" value="125" required></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>加工中途重排</legend>
+            <label class="check"><input id="recovery" type="checkbox">已有加工进度或设备变化</label>
+            <div id="recovery-fields" hidden>
+              <div class="fields two">
+                <label>已验收（件）<input id="accepted" type="number" min="0" max="16" step="1" value="0" required></label>
+                <label>已花费（元）<input id="spent" type="number" min="0" max="10000" step=".01" value="0" required></label>
+                <label>A 至少再等（分）<input id="ready-a" type="number" min="0" max="1440" step="1" value="0" required></label>
+                <label>B 至少再等（分）<input id="ready-b" type="number" min="0" max="1440" step="1" value="0" required></label>
+              </div>
+              <p class="micro">已验收件计入首批和全量。限时填写从现在起还剩多少分钟。</p>
+            </div>
+            <button type="button" class="quiet" id="recovery-demo">载入 2 件已验收、B 停机的示例</button>
+          </fieldset>
+          <details class="adjust"><summary>设备状态与排队</summary>
+            <div class="fields two">
+              <label>样机 A 额外排队（分）<input id="delay-a" type="number" min="0" max="1440" step="1" value="0" required></label>
+              <label>样机 B 额外排队（分）<input id="delay-b" type="number" min="0" max="1440" step="1" value="0" required></label>
+            </div>
+            <label class="check"><input id="offline-a" type="checkbox"><span id="resource-a">样机 A 暂停接单</span></label>
+            <label class="check"><input id="offline-b" type="checkbox"><span id="resource-b">样机 B 暂停接单</span></label>
+          </details>
+          <button class="primary" id="run" type="submit">运行切片并比较</button>
+          <div class="button-row"><button type="button" class="secondary" id="delay-demo">模拟 B 多排 15 分钟</button><button type="button" class="secondary" id="disrupt">模拟样机 B 停用</button><button type="button" class="quiet" id="reset">恢复默认示例</button></div>
+          <p class="micro">所有期限从本次任务开始计时。加工方需核对设备、时段和用途。双机方案假设两台设备可独立准备和运行。</p>
+        </form>
+        <noscript>请启用 JavaScript 后运行制作规划。</noscript>
+      </section>
+      <section class="panel results" aria-labelledby="comparison">
+        <div class="section-head"><h2 id="comparison">本地切片与交付测算</h2><div class="export-actions"><button type="button" class="secondary" id="handoff" disabled>下载加工核对单</button><button type="button" class="quiet" id="export" disabled>导出 JSON</button></div></div>
+        <ol class="workflow" aria-label="工作流程">
+          <li id="step-check">模型预检</li><li id="step-slice">样盘切片</li><li id="step-plan">交付比较</li>
+        </ol>
+        <p id="notice" aria-live="polite"></p>
+        <div id="result"><div class="empty"><b>先完成 2 件，再交付全部 6 件</b><p>运行内置任务，查看两台设备如何分工、哪几盘能赶上首批期限。</p></div></div>
+        <section class="campus-card" aria-labelledby="campus-title">
+          <h3 id="campus-title">交大 3D 打印服务</h3>
+          <label for="campus-site">意向取件地点
+            <select id="campus-site">
+              <option value="">待与工坊确认</option>
+            </select>
+          </label>
+          <p>地点会写入加工核对单。学校页面显示排队汇总，以积分计价。本页金额和时间按所选配置估算。</p>
+          <a href="https://make.sjtu.edu.cn/thdprint/upload" target="_blank" rel="noopener">去学校页面查看排队与提交模型</a>
+        </section>
+      </section>
+    </div>
+    <footer><a href="https://www.si.sjtu.edu.cn/home" target="_blank" rel="noopener">交大学生创新中心</a><span>加工申请在学校服务中完成。</span></footer>
+  </main>
+</body>
+</html>

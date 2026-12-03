@@ -1,0 +1,7 @@
+{
+  "source": "演示设备、价格和排队假设",
+  "resources": [
+    {"id":"small","name":"样机 A · 小幅面","bed":[120,160,130],"hourly":4,"setup":12,"queue":[15,35],"speed":[45,30,65,40]},
+    {"id":"large","name":"样机 B · 大幅面高速","bed":[220,220,210],"hourly":9,"setup":15,"queue":[20,55],"speed":[95,65,125,85]}
+  ]
+}

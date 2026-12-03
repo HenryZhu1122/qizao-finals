@@ -1,0 +1,75 @@
+"""Verify school-site decisions, queue changes and deadline anchoring."""
+
+from copy import deepcopy
+from datetime import datetime, timedelta
+
+from .campus import campus_plan, campus_snapshot
+from .engine import SHANGHAI
+
+
+def run():
+    snapshot = {
+        "fetched_at":"2026-11-20T10:00:00+08:00",
+        "sites":[{"name":"学创C101", "queue_count":12,"processing_count":1,
+                  "hours":"周一至周日 08:00-22:00"},
+                 {"name":"龙宾楼负一层B115","queue_count":3,"processing_count":1,
+                  "hours":"周一至周五 09:00-11:30, 13:00-16:30"}],
+        "materials":[{"id":1,"name":"PLA","price":12,"colors":[
+            {"id":1,"name":"随机","sites":["学创C101","龙宾楼负一层B115"]},
+            {"id":2,"name":"白色","sites":["学创C101"]}
+        ]}]
+    }
+    now = datetime(2026,11,20,10,tzinfo=SHANGHAI)
+    task = {"quantity":6,"minutes":260,"milestone":{"pieces":2,"minutes":125},"material_id":1,
+            "color_id":1,"deadline_anchor":now.isoformat()}
+    original = campus_plan(task,snapshot,now)
+    assert original["priority_to_check"]==["龙宾楼负一层B115"]
+    assert original["delivery_estimate"] is None
+    assert campus_plan({**task,"color_id":2},snapshot,now)["priority_to_check"]==["学创C101"]
+
+    changed = deepcopy(snapshot)
+    changed["sites"][1]["queue_count"] = 14
+    refreshed = campus_plan(task,changed,now+timedelta(minutes=1))
+    assert refreshed["priority_to_check"]==["学创C101"]
+    assert refreshed["checkpoints"]==original["checkpoints"]
+
+    changed["sites"][1].pop("queue_count")
+    assert not campus_plan(task,changed,now)["priority_to_check"]
+    now = now.replace(hour=17)
+    evening = campus_plan({**task,"deadline_anchor":now.isoformat()},snapshot,now)
+    assert evening["priority_to_check"]==["学创C101"]
+    assert evening["sites"][1]["windows"][0]["status"]=="closed_before_due"
+    white = campus_plan({**task,"deadline_anchor":now.isoformat(),"color_id":2},snapshot,now)
+    edit = white["sites"][1]["option"]
+    assert edit["color_id"]==1 and edit["first_minutes"]==edit["minutes"]
+    assert white["sites"][1]["windows"][0]["next_from"]=="2026-11-23T09:00:00+08:00"
+    adjusted = campus_plan({**task,"deadline_anchor":now.isoformat(),"color_id":edit["color_id"],
+                            "minutes":edit["minutes"],"milestone":{"pieces":2,"minutes":edit["first_minutes"]}},
+                           snapshot,now)
+    assert adjusted["priority_to_check"]==["龙宾楼负一层B115"]
+    assert all(w["status"]=="overlap" for w in adjusted["sites"][1]["windows"])
+    buffered = campus_plan({**task,"deadline_anchor":now.isoformat(),"color_id":2,"pickup_minutes":15},snapshot,now)
+    assert buffered["sites"][1]["option"]["minutes"]==edit["minutes"]+14
+    assert campus_plan({**task,"color_id":2},snapshot,now.replace(hour=10))["sites"][1]["option"]=={
+        "color_id":1,"color":"随机"}
+    partial = campus_plan({**task,"deadline_anchor":now.isoformat(),"accepted":2},snapshot,now)
+    assert partial["checkpoints"][0]["label"]=="全量" and partial["remaining"]==4
+
+    seasonal = deepcopy(snapshot)
+    seasonal["sites"][0]["hours"] = "春季学期、秋季学期：周一至周日8:00-22:00\n寒暑假：周一至周日18:00-22:00"
+    task = {**task,"deadline_anchor":now.isoformat(),"minutes":45,"milestone":None}
+    assert campus_plan(task,seasonal,now)["sites"][0]["windows"][0]["status"]=="verify"
+    assert campus_plan({**task,"period":"term"},seasonal,now)["sites"][0]["windows"][0]["status"]=="overlap"
+    assert campus_plan({**task,"period":"break"},seasonal,now)["sites"][0]["windows"][0]["minimum_extra"]==16
+    last_minutes = campus_plan({**task,"deadline_anchor":now.replace(hour=16,minute=25).isoformat(),
+                                "minutes":20,"pickup_minutes":15},snapshot,now.replace(hour=16,minute=25))
+    assert last_minutes["sites"][1]["windows"][0]["next_from"]=="2026-11-23T09:00:00+08:00"
+
+    live = campus_snapshot()
+    assert live["sites"] and live["materials"] and any("queue_count" in site for site in live["sites"])
+    print("Campus scenarios passed, including live source.")
+    print(live["fetched_at"],[(s["name"],s.get("queue_count")) for s in live["sites"]])
+
+
+if __name__=="__main__":
+    run()

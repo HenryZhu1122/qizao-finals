@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="用真实切片记录复算分批交付和停机恢复，并核对交大当前的加工条件。">
+  <meta name="theme-color" content="#85162a">
+  <title>起造 · 校园工坊分批交付</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.mjs"></script>
+  <script type="module" src="./core.mjs"></script>
+</head>
+<body>
+  <header class="top"><div class="shell mast"><b>起造</b><span>上海交大 · 校园工坊</span><a href="https://make.sjtu.edu.cn/thdprint/upload" target="_blank" rel="noopener">学校打印服务 ↗</a></div></header>
+  <main class="shell">
+    <section class="hero">
+      <h1>先交两件，剩下怎么排？</h1>
+      <p>同一个 STL，用真实切片比较首批和全量交付。设备停机后，从已验收的进度接着排。</p>
+      <a href="#school">查看学校实时接单条件 ↓</a>
+    </section>
+    <section class="panel delivery" aria-labelledby="delivery-title">
+      <h2 id="delivery-title">分批交付与停机重排</h2>
+      <p>布展支架共 6 件，用演示样机 A 和 B 排盘。125 分钟内先交 2 件，260 分钟内交齐，预算 ¥60。</p>
+      <div class="row delivery-controls" id="delivery-controls" aria-label="交付场景">
+        <button type="button" class="quiet-btn" data-scenario="original" disabled>首次排盘</button>
+        <button type="button" class="quiet-btn" data-scenario="delay" disabled>B 多排 10 分钟</button>
+        <button type="button" class="quiet-btn" data-scenario="recovery" disabled>B 停机，已验收 2 件</button>
+      </div>
+      <h3 id="delivery-summary" aria-live="polite">正在读入切片记录…</h3>
+      <div id="delivery-result"></div>
+      <div class="row artifacts">
+        <a href="./showcase-stand.stl" download>下载本例 STL</a>
+        <a href="./core-evidence.json" download>下载切片及路线记录</a>
+      </div>
+      <p class="meta">公开页基于已测样盘复算。工时来自 PrusaSlicer，设备、排队和费用采用演示配置。</p>
+    </section>
+    <div class="school-intro" id="school">
+      <h2>学校实时接单条件</h2>
+      <p>确认制作方案后，核对校方当前的材料、排队和取件时段。</p>
+    </div>
+    <div class="workspace">
+      <section class="panel controls" aria-labelledby="conditions">
+        <h2 id="conditions">你的取件条件</h2>
+        <form id="job">
+          <label for="due">最晚取件时间 <span class="quiet">上海时间</span></label>
+          <input type="datetime-local" required id="due">
+          <div class="row shortcuts"><button id="today" class="quiet-btn" type="button">今晚 21:00</button><button id="tomorrow" class="quiet-btn" type="button">明天 16:00</button></div>
+          <div class="two">
+            <label>材料<select id="material" disabled></select></label>
+            <label>颜色<select id="color" disabled></select></label>
+          </div>
+          <fieldset><legend>允许的调整</legend>
+            <label class="check"><input type="checkbox" id="color-flex">颜色可以换</label>
+            <label class="check"><input type="checkbox" id="time-flex">取件时间可以延后</label>
+            <label class="delay-limit" id="delay-group" hidden>最多延后（小时）
+              <input type="number" id="delay-hours" min="1" max="168" step="1" placeholder="留空表示未设置上限">
+              <span class="meta" id="delay-until"></span>
+            </label>
+          </fieldset>
+          <details>
+            <summary>校历和取件预留</summary>
+            <div class="two details">
+              <label>确认所处时段<select id="period"><option value="">待确认</option><option value="term">学期内</option><option value="break">寒暑假</option></select></label>
+              <label>取件预留（分）<input type="number" id="pickup" min="1" max="120" value="15" required></label>
+            </div>
+          </details>
+          <button class="primary" type="submit" id="refresh">刷新学校数据</button>
+        </form>
+      </section>
+      <section class="panel results" aria-labelledby="results-title">
+        <div class="section-title">
+          <h2 id="results-title">选点结果</h2>
+          <div class="row tools">
+            <button class="quiet-btn" id="share" type="button" disabled>复制复核链接</button>
+            <button class="quiet-btn" id="copy-brief" type="button" disabled>复制工坊核对单</button>
+          </div>
+        </div>
+        <p id="status" class="meta" role="status">正在读取学校数据…</p>
+        <div id="result"></div>
+        <p id="copied" class="meta" role="status"></p>
+      </section>
+    </div>
+    <footer><a href="https://make.sjtu.edu.cn/thdprint/upload" target="_blank" rel="noopener">数据来自学生创新中心加工服务平台</a><span>校园科创原型。正式下单和完工确认在学校平台办理。</span></footer>
+  </main>
+</body>
+</html>
