@@ -3,6 +3,7 @@
 import argparse
 import base64
 import binascii
+from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -172,6 +173,7 @@ def run_agent(payload, data):
         raise ValueError("请填写 1—500 字的问题。")
     action = model_json(
         '根据用户的问题选择一个动作，只输出 JSON 对象 {"tool":"工具名"}。'
+        '首件试装失败、尺寸不合、要求上传修改版重新打余件，优先选择 revise_fit。'
         'inspect_model 检查 STL 尺寸、网格与设备空间；plan_delivery 按已确认表单进行切片和交付规划；'
         'update_progress 在用户明确报告已验收件数、机器停用或恢复、实际花费等加工进展时草拟更新；'
         'campus_service 使用学校当前的排队、材料、积分或开放时间来比较地点，以及查看学校加工入口；clarify 用于其他问题。'
@@ -186,7 +188,9 @@ def run_agent(payload, data):
         question
     ).get("tool")
     response = {"model":os.environ["QIZAO_MODEL_NAME"],"tool":action}
-    if action == "inspect_model":
+    if action == "revise_fit":
+        response["previous_sha256"] = sha256(data).hexdigest()
+    elif action == "inspect_model":
         response["inspection"] = preflight(data,payload.get("unit","mm"))
     elif action == "update_progress":
         response["update"] = draft_recovery(question)
@@ -279,7 +283,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({"error":"找不到这个页面。"},404)
 
     def do_POST(self):
-        if self.path not in ("/api/plan","/api/brief","/api/inspect","/api/agent","/api/campus"):
+        if self.path not in ("/api/plan","/api/brief","/api/inspect","/api/agent","/api/campus","/api/revision"):
             self.send_json({"error":"找不到这个接口。"},404)
             return
         if self.headers.get_content_type() != "application/json":
@@ -316,7 +320,23 @@ class Handler(BaseHTTPRequestHandler):
                     data = base64.b64decode(encoded,validate=True)
                 except (ValueError,binascii.Error):
                     raise ValueError("上传内容不是可读取的文件编码。") from None
-            if self.path == "/api/inspect":
+            if self.path == "/api/revision":
+                old = payload.get("previous_sha256")
+                count = payload.get("original_quantity")
+                replace = payload.get("replace_failed")
+                if not encoded or not isinstance(old,str) or not re.fullmatch("[0-9a-f]{64}",old):
+                    raise ValueError("请先运行原版方案，再上传新版 STL。")
+                if sha256(data).hexdigest() == old:
+                    raise ValueError("文件内容和原版相同，请重新导出修改后的 STL。")
+                if type(count) is not int or not 2 <= count <= 16 or type(replace) is not bool:
+                    raise ValueError("请确认原任务件数及是否补打首件。")
+                target = count if replace else count-1
+                fields = {**payload,"quantity":target,"progress":{"accepted":0,"spent":payload.get("spent")}}
+                revised = plan(fields,data)
+                revised["revision"] = {"previous_sha256":old,"new_sha256":revised["mesh"]["sha256"],
+                    "original_quantity":count,"failed":1,"replace_failed":replace,"new_quantity":target}
+                self.send_json(revised)
+            elif self.path == "/api/inspect":
                 self.send_json(preflight(data,payload.get("unit","mm")))
             elif self.path == "/api/agent":
                 self.send_json(run_agent(payload,data))

@@ -35,3 +35,14 @@ node qizao/quick-site/check.mjs
 2026-12-03 在 Windows 上复跑：29 个 HTTP 场景通过；9 个智能体场景使用测试模型端点和真实切片器通过；校园测试读到上游响应；浏览器回放逻辑测试通过。相同演示设备条件下，一组分盘方案把预计首批交付从第 166 分钟提前至第 116 分钟。[本次运行记录](qizao/demo-evidence.json)
 
 仓库提供 [Dockerfile](qizao/Dockerfile)。交我办专区上架、手机端验收、实际工坊交付和生产环境模型调用各自需要独立验证。
+
+## 复现首件试装失败与换版
+
+[原版 STL，9 mm 开口](examples/fit/frame-opening-9mm.stl) · [新版 STL，11 mm 开口](examples/fit/frame-opening-11mm.stl)。两个自制试装框外形都是 28 × 22 × 4 mm，用于模拟宽 10 mm 的插片，未进行实物打印。
+
+1. 上传原版，设置 6 件、60 元、全量期限 360 分钟，点击“运行切片并比较”。
+2. 在工坊智能体中输入“第一件试装尺寸不对，剩下五件还没开工，我要上传新版重新排”，点“让智能体分析”。
+3. 上传新版，选择“只打原单余下 5 件”，填写首件实际花费和剩余时间。若仍需分批取件，填新版首批期限。确认工坊余盘尚未开打，点击重新切片。
+4. 核对新路线并导出 JSON。首件计入已花费用、合格件数为零。若任务仍须交齐六个合格件，可改选补打首件。系统会拒绝相同文件，并记录新旧文件的 SHA-256。
+   
+浏览器复测脚本位于 [check-browser.cjs](examples/fit/check-browser.cjs)，使用 Playwright 和 Edge，也可设置 BROWSER_CHANNEL=chrome。运行 node examples/fit/check-browser.cjs <服务URL> 即可用两份文件检验网页、实际模型选工具、同文件拒绝、剩余数量和费用合计。

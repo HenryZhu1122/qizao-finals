@@ -646,13 +646,14 @@ $("file").addEventListener("change",()=>{
 $("unit").addEventListener("change",inspectUpload);
 
 function acceptPlan(plan, fields, file){
-  if (current && (current.mesh.sha256 !== plan.mesh.sha256 || current.mesh.unit !== plan.mesh.unit)) history=[];
+  $("revision").hidden=true;
+  if (current && !plan.revision && (current.mesh.sha256 !== plan.mesh.sha256 || current.mesh.unit !== plan.mesh.unit)) history=[];
   selected=plan.recommended || plan.agent?.suggested_id || plan.tradeoffs[0]?.id || plan.routes[0]?.id || null;
   render(plan,current);
   current=plan;
   lastInputs=JSON.stringify(fields);
   lastFile=file || null;
-  history.push({input:plan.input,recommended:plan.recommended,generated_at:plan.generated_at,agent:plan.agent});
+  history.push({input:plan.input,mesh:plan.mesh,revision:plan.revision,recommended:plan.recommended,generated_at:plan.generated_at,agent:plan.agent});
   workflow(3,`切片 ${plan.evaluation.fresh_slices} 次 · 复用 ${plan.evaluation.reused_slices}`);
   status("");
   if(schoolTaskKey!==JSON.stringify(schoolFields())) syncSchool();
@@ -857,6 +858,8 @@ $("ask-agent").addEventListener("click",async()=>{
         ? "请在结果区确认调整后复算。"
         : result.selection_unavailable ? "模型未能比较调整项，仍可查看规划结果。"
         : plan.tradeoffs.length ? "可以补充首批、全量或预算中哪一项允许调整。" : "");
+    } else if(result.tool==="revise_fit") {
+      openRevision(result,question,feedback);
     } else if(result.update) {
       showProgressDraft(feedback,prefix,result.model,result.update,{fields:JSON.stringify(fields),file:file||null});
     } else if(result.inspection) {
@@ -920,3 +923,75 @@ $("campus-period").addEventListener("change",syncSchool);
 $("campus-pickup").addEventListener("change",syncSchool);
 syncSchool();
 setInterval(()=>{if(!document.hidden) syncSchool();},60_000);
+
+let revisionContext = null;
+function openRevision(result, question, feedback) {
+  if (!current || inputsChanged() || current.mesh.sha256 !== result.previous_sha256) {
+    feedback.textContent = "请先为原版 STL 运行一次交付规划，再反馈试装结果。";
+    return;
+  }
+  const total = current.input.quantity;
+  if (total < 2 || current.input.progress?.accepted > 0) {
+    feedback.textContent = "此流程适用于首件试装失败、其余件尚未开工的任务。请核对当前任务进度。";
+    return;
+  }
+  revisionContext = {previous:current, model:result.model, question};
+  feedback.textContent = "收到试装反馈。请先与工坊确认余盘未开打，再上传修正后的文件。";
+  $("revision-summary").textContent = "旧版尺寸 " + current.mesh.size.join(" × ") + " mm。失败的首件不计入合格件。";
+  $("revision-count").replaceChildren(new Option("只打原单余下 " + (total-1) + " 件","remaining"),
+    new Option("补回失败首件，共打 " + total + " 件","replace"));
+  for (const id of ["revision-file","revision-first","revision-minutes","revision-spent"]) $(id).value="";
+  $("revision-unit").value=current.mesh.unit;
+  $("revision-confirm").checked=false;
+  $("revision-first-label").hidden=!current.input.milestone;
+  $("revision-status").textContent="";
+  $("revision").hidden=false;
+}
+
+$("revision-run").addEventListener("click",async()=>{
+  if (busy || !revisionContext) return;
+  const {previous,model,question}=revisionContext;
+  const message=$("revision-status");
+  try {
+    if (current!==previous || inputsChanged()) throw Error("原任务条件已变，请重新规划后再反馈。");
+    const file=$("revision-file").files[0];
+    const spent=$("revision-spent").valueAsNumber, minutes=$("revision-minutes").valueAsNumber;
+    if (!file || !$("revision-confirm").checked || !Number.isFinite(spent) || !Number.isInteger(minutes))
+      throw Error("请上传新版 STL，填写实际花费和剩余时间，并确认余盘状态。");
+    const fields=formInputs(), unit=$("revision-unit").value;
+    const replace=$("revision-count").value==="replace";
+    const target=fields.quantity-(replace?0:1);
+    const due=$("revision-first").valueAsNumber;
+    const milestone=previous.input.milestone && Number.isFinite(due)
+      ? {pieces:previous.input.milestone.pieces,minutes:due} : null;
+    if (milestone && milestone.pieces>=target) throw Error("新版首批已覆盖全部件数，请将全量时限设为首批时限，并清空首批时限。");
+    setBusy(true);
+    message.textContent="正在用修正后的几何重新切片、比较设备与预算…";
+    const stl=await toBase64(file);
+    const plan=await post("/api/revision",{...fields,original_quantity:fields.quantity,
+      previous_sha256:previous.mesh.sha256,replace_failed:replace,spent,minutes,milestone,stl,unit});
+    const transfer=new DataTransfer();
+    transfer.items.add(file);
+    $("file").files=transfer.files;
+    $("file-name").textContent="修订模型 · "+file.name;
+    $("unit").value=unit;
+    $("quantity").value=target;
+    $("minutes").value=minutes;
+    $("recovery").checked=true;
+    $("accepted").value=0;
+    $("spent").value=spent;
+    $("ready-a").value=$("ready-b").value=0;
+    $("milestone").checked=Boolean(milestone);
+    if (milestone) $("first-minutes").value=due;
+    await inspectUpload();
+    plan.agent={tool:"revise_fit",model,question};
+    acceptPlan(plan,formInputs(),file);
+    const summary="原版首件试装失败，已花 ¥"+spent+"。新版 "+plan.mesh.size.join(" × ")+" mm，已重新规划 "+target+" 件。";
+    $("assist-status").textContent=summary;
+    $("result").prepend(make("p",summary,"progress-reading"));
+  } catch(error) {
+    message.textContent=error.message;
+  } finally {
+    setBusy(false);
+  }
+});

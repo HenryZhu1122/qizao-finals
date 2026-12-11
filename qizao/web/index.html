@@ -64,6 +64,19 @@
               <button type="button" id="extract" class="secondary">从文字填写条件</button>
             </div>
             <p class="micro" id="assist-status" aria-live="polite" hidden></p>
+            <fieldset id="revision" hidden>
+              <legend>首件试装反馈 · 换版重排</legend>
+              <p id="revision-summary"></p>
+              <label>上传修改后的 STL<input id="revision-file" type="file" accept=".stl"></label>
+              <label>新版文件单位<select id="revision-unit"><option value="mm">毫米</option><option value="cm">厘米</option><option value="in">英寸</option></select></label>
+              <label>交付目标<select id="revision-count"></select></label>
+              <label>原件实际累计花费（元）<input id="revision-spent" type="number" min="0" step="0.01"></label>
+              <label>从现在到全量截止还有（分钟）<input id="revision-minutes" type="number" min="1" step="1"></label>
+              <label id="revision-first-label">原首批期限还剩几分钟？新版改为一次交齐时留空<input id="revision-first" type="number" min="1" step="1"></label>
+              <label class="check"><input id="revision-confirm" type="checkbox">确认旧版仅打了首件，其余盘尚未开打</label>
+              <button type="button" class="primary" id="revision-run">用新版重新切片并排程</button>
+              <p id="revision-status" aria-live="polite"></p>
+            </fieldset>
           </section>
           <div class="fields">
             <label>数量（件）<input id="quantity" type="number" min="1" max="16" step="1" value="6" required></label>
