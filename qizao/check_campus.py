@@ -3,7 +3,7 @@
 from copy import deepcopy
 from datetime import datetime, timedelta
 
-from .campus import campus_plan, campus_snapshot
+from .campus import campus_plan, campus_snapshot, pickup_window, pickup_reply
 from .engine import SHANGHAI
 
 
@@ -69,6 +69,26 @@ def run():
                                 "minutes":20,"pickup_minutes":15},snapshot,now.replace(hour=16,minute=25))
     assert last_minutes["sites"][1]["windows"][0]["next_from"]=="2026-11-23T09:00:00+08:00"
 
+    # Cross the Jan 18 winter-break boundary while waiting for the next window.
+    t = datetime(2027,1,17,22,1,tzinfo=SHANGHAI)
+    hours = seasonal["sites"][0]["hours"]
+    future = pickup_window(hours,t,t+timedelta(days=1),"auto",10)
+    assert future["from"]=="2027-01-18T18:00:00+08:00"
+    unknown = pickup_window(hours,t.replace(year=2028),t.replace(year=2028)+timedelta(days=1),"auto",10)
+    assert unknown["status"]=="verify"
+    evening = datetime(2026,12,12,21,30,tzinfo=SHANGHAI)
+    team = dict(task,period="auto",deadline_anchor=evening.isoformat(),minutes=240,
+                milestone={"pieces":4,"minutes":180},ready_after={"首批":83,"全量":207},
+                pickup_minutes=10,assembly=dict(work=60,requires_kit=True,deadline=240))
+    after_hours = campus_plan(team,seasonal,evening)
+    assert not after_hours["priority_to_check"]
+    reply = pickup_reply(after_hours)
+    assert "赶不上" in reply and "12/13 09:10" in reply and "12/14 10:10" in reply
+    assert after_hours["sites"][0]["impact"]["finish_at"]=="2026-12-13T09:10:00+08:00"
+    assert after_hours["sites"][1]["impact"]["finish_at"]=="2026-12-14T10:10:00+08:00"
+    once = campus_plan(dict(team,milestone=None,minutes=180,ready_after={"全量":166}),seasonal,evening)
+    assert once["sites"][0]["impact"]["margin"]==-460
+    assert len(once["checkpoints"])==1
     live = campus_snapshot()
     assert live["sites"] and live["materials"] and any("queue_count" in site for site in live["sites"])
     print("Campus scenarios passed, including live source.")

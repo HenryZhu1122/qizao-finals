@@ -5,26 +5,47 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>起造 · 校园工坊交付智能体</title>
   <link href="/style.css" rel="stylesheet">
+  <link href="/studio.css" rel="stylesheet">
   <script src="/app.js" defer></script>
   <script src="/team.js" defer></script>
+  <script src="/studio.js" defer></script>
 </head>
 <body>
-  <header class="top"><div class="wrap brand"><strong>起造</strong><span>上海交大 · 校园工坊</span><span id="connection" class="connection">检查切片工具…</span></div></header>
-  <main class="wrap">
-    <section class="intro">
-      <div><p class="eyebrow">上海交通大学 · 校园 3D 打印规划</p>
-      <h1>先打哪几件，队友能早点开工？</h1>
-      <p>上传一组 STL，算出开工、取齐和联调时间。排队变了，直接告诉起造。</p>
+  <header class="top"><div class="wrap brand">
+    <a class="wordmark" href="#start" aria-label="起造 · 返回工作台"><svg width="36" height="39" viewBox="0 0 36 39" aria-hidden="true"><path fill="currentColor" d="M18 0 35 9 18 18 1 9ZM1 13l15 8v7L1 20Zm34 0v7l-15 8v-7ZM1 24l17 9 17-9v6l-17 9-17-9Z"/></svg>起造</a>
+    <span class="school-tag">上海交通大学<br>校园 3D 打印助手</span>
+    <nav><a href="#desk">工作台</a><a href="#campus">校园工坊</a><a href="https://make.sjtu.edu.cn/thdprint/upload" target="_blank" rel="noopener">学校下单 ↗</a></nav>
+    <span id="connection" class="connection">连接中…</span>
+  </div></header>
+  <main class="wrap" id="start">
+    <section class="banner" id="drop">
+      <div class="banner-copy"><p class="kicker">SJTU　 /　 3D PRINTING</p>
+      <h1>先打哪几件，<br>队友能早点开工？</h1>
+      <p class="sub">按装配需求排盘，结合校内工坊时段安排取件。</p>
       <div class="start-actions">
-        <button type="button" class="primary" id="team-demo" disabled>体验交龙校内赛</button>
-        <button type="button" class="secondary" id="team-own" disabled>上传多种 STL</button>
+        <button type="button" class="upload" id="upload-all" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>上传 STL</button>
+        <input type="file" id="unified" multiple accept=".stl" hidden>
+        <button type="button" id="team-demo" disabled>体验交龙校内赛　→</button>
+      </div>
+      <p class="tip" id="drop-note" role="status">可拖入 1–5 个文件，单个 ≤ 2 MiB。STL 上传至切片服务，请勿使用保密图纸。</p></div>
+      <img src="/drawing.svg" alt="" class="drawing">
+    </section>
+    <section id="campus" aria-labelledby="desk-live">
+      <div class="block-title"><h2 id="desk-live">校园工坊</h2><span id="campus-clock" role="status">读取学校数据中…</span><button id="pulse" type="button">刷新</button></div>
+      <div id="locations"></div>
+      <div class="link-strip"><span>排队单数仅供参考，开放时段按校历推算，节假日以工坊通知为准。</span>
+        <a target="_blank" rel="noopener" href="https://jwc.sjtu.edu.cn/info/1252/127301.htm">交大校历 ↗</a>
+        <a target="_blank" rel="noopener" href="https://make.sjtu.edu.cn/">学创加工平台 ↗</a></div>
+    </section>
+    <div id="desk" class="mode-strip">
+      <div><b id="current-label">当前模型</b><span id="model-name">内置展示支架</span><small id="source">演示设备与费率</small></div>
+      <div class="mode-buttons">
         <button type="button" class="secondary" id="use-own" disabled>上传单个 STL</button>
+        <button type="button" class="secondary" id="team-own" disabled>上传多种 STL</button>
         <button type="button" class="secondary" id="try-fit" disabled>首件试装与换版</button>
         <button type="button" class="secondary" id="resume-team" hidden>继续队伍任务</button>
-        <a href="#campus-live-title">查看工坊排队</a>
-      </div></div>
-      <div class="scenario"><span id="current-label">当前模型</span><b id="model-name">内置展示支架</b><small id="source">演示设备与费率</small></div>
-    </section>
+      </div>
+    </div>
     <section id="team" hidden>
       <div class="panel team-header">
         <div class="section-head"><h2>队伍零件清单</h2><button type="button" class="secondary" id="team-back">返回单文件规划</button></div>
@@ -43,6 +64,7 @@
             <label>取件路程（分）<input id="team-pickup" type="number" value="10" min="0" max="120" required></label>
             <label>剩余预算（元）<input id="team-budget" type="number" value="60" min="1" max="10000" required></label>
           </div>
+          <div class="trip-row"><label class="check"><input type="checkbox" id="team-one_trip">只能一次取齐</label><small>待打的零件一起取，已拿齐的件照常使用。</small><button class="quiet" type="button" data-due="team-minutes">按日期换算截止时间</button></div>
           <div class="team-machines">
             <label>样机 A 还需等（分）<input id="team-wait_a" type="number" min="0" max="1440" placeholder="默认 15–35"></label>
             <label class="check"><input id="team-off_a" type="checkbox">A 停用</label>
@@ -60,6 +82,8 @@
         <div class="chat-shortcuts">
           <button type="button" class="secondary" data-chat="为什么按这个顺序打？现在谁在等谁？">为什么这么排</button>
           <button type="button" class="secondary" data-chat="假如 B 恢复接单，还要等 20 分钟，和现在比能早多少？先试算。">B 恢复了呢</button>
+          <button type="button" class="secondary" data-chat="如果只能一次取齐呢？请先试算。">只能取一次呢</button>
+          <button type="button" class="secondary" data-chat="按刚才的计划和学校数据，哪个地点有取件窗口？若没有请说明原因。">去哪里取</button>
           <button type="button" class="secondary" id="team-revise">试装有问题，换 STL</button>
         </div>
         <textarea id="team-text" aria-label="和起造对话" rows="2" maxlength="400" placeholder="问问为什么这样排，或告诉我哪件装不上、哪台机器能接单了……"></textarea>
@@ -148,6 +172,7 @@
             <label>预算（元）<input id="budget" type="number" min="0.01" max="10000" step="0.01" value="60" required></label>
             <label>全量（分）<input id="minutes" type="number" min="1" max="10080" step="1" value="260" required></label>
           </div>
+          <button type="button" class="quiet" data-due="minutes">按日期换算截止时间</button>
           <fieldset>
             <legend>交付方式</legend>
             <label class="check"><input id="fit" type="checkbox">只先打一件，试装通过再开余盘</label>
@@ -188,7 +213,7 @@
         <noscript>请启用 JavaScript 后运行制作规划。</noscript>
       </section>
       <section class="panel results" aria-labelledby="comparison">
-        <div class="section-head"><h2 id="comparison">切片与交付测算</h2><div class="export-actions"><button type="button" class="secondary" id="handoff" disabled>下载加工核对单</button><button type="button" class="quiet" id="export" disabled>导出 JSON</button></div></div>
+        <div class="section-head"><h2 id="comparison">交付方案</h2><div class="export-actions"><a href="#campus-live-title">查取件时间 ↓</a><button type="button" class="secondary" id="handoff" disabled>下载加工核对单</button><button type="button" class="quiet" id="export" disabled>导出 JSON</button></div></div>
         <ol class="workflow" aria-label="工作流程">
           <li id="step-check">模型预检</li><li id="step-slice">样盘切片</li><li id="step-plan">交付比较</li>
         </ol>
@@ -208,9 +233,9 @@
     </div>
     <section class="panel campus-live" aria-labelledby="campus-live-title">
       <div class="section-head">
-        <h2 id="campus-live-title">按学校当前条件规划</h2>
+        <h2 id="campus-live-title">取件安排</h2>
         <div class="export-actions">
-          <button type="button" class="secondary" id="campus-refresh">读取学校数据并重排</button>
+          <button type="button" class="secondary" id="campus-refresh">刷新取件安排</button>
           <button type="button" class="quiet" id="campus-export" disabled>下载学校选点方案</button>
         </div>
       </div>
@@ -218,18 +243,26 @@
       <div class="campus-choices">
         <label>学校材料<select id="campus-material" disabled></select></label>
         <label>学校颜色<select id="campus-color" disabled></select></label>
-        <label>已确认的校历时段
+        <label>校历时段
           <select id="campus-period">
-            <option value="">待确认</option><option value="term">学期内</option><option value="break">寒暑假</option>
+            <option value="auto">自动 · 交大校历</option><option value="">手动核对</option><option value="term">学期内</option><option value="break">寒暑假</option>
           </select>
         </label>
         <label>取件预留（分）<input type="number" id="campus-pickup" min="1" max="120" step="1" value="15"></label>
       </div>
-      <div id="campus-options"></div>
+      <div id="campus-options" aria-live="polite"></div>
       <p class="micro">选点依据为校方目录、排队与取件时段。学校按积分计费，样机金额仅作比较。<a href="https://make.sjtu.edu.cn/thdprint/upload" target="_blank" rel="noopener">查看学校原页面</a>，向加工方确认完工时间。</p>
     </section>
     <footer><a href="https://www.si.sjtu.edu.cn/home" target="_blank" rel="noopener">交大学生创新中心</a><span>加工申请在学校服务中完成。</span></footer>
   </main>
   <button type="button" id="chat-jump" class="primary" hidden>和起造对话</button>
+  <dialog id="due-dialog">
+    <form method="dialog" id="due-form">
+      <h2>按日期换算</h2>
+      <label>希望完成的时刻（北京时间）<input type="datetime-local" id="due-date" required></label>
+      <small>换算为从现在起剩余的整分钟，最长 7 天。任务开始后如要重排，请更新剩余时间。</small>
+      <div><button class="primary" type="submit">填入剩余分钟</button><button class="quiet" type="button" id="due-cancel">取消</button></div>
+    </form>
+  </dialog>
 </body>
 </html>

@@ -110,7 +110,9 @@ function refreshColors(previous=$("campus-color").value){
 function schoolFields(){
   if(!$("team").hidden) return teamSchoolFields();
   const {quantity,minutes,milestone,progress} = formInputs();
-  return {quantity,minutes,milestone,accepted:progress?.accepted ?? 0};
+  const route=current&&!inputsChanged()?current.routes.find(r=>r.id===selected):null;
+  const ready_after=route?{"全量":route.upper_minutes,...(milestone&&Number.isFinite(route.first_upper)?{"首批":route.first_upper}:{})}:{};
+  return {quantity,minutes,milestone,accepted:progress?.accepted ?? 0,ready_after};
 }
 
 function schoolRequest(inputs=schoolFields()){
@@ -151,7 +153,7 @@ function showSchoolSites(snapshot, planned){
   const options = $("campus-options");
   const note = planned ? make("p",planned.remaining
     ? planned.priority_to_check.length ? `优先联系 ${planned.priority_to_check.join("、")}确认工期`
-      : "当前材料、颜色和限时下，暂无可以按排队数据优先联系的地点。"
+      : "暂无明确推荐，请核对颜色、取件时段和排队信息。"
     : "全部件数已验收，无需新增加工。","slot-note") : null;
   const cards = make("div","","campus-site-list");
   const official = planned ? make("p",
@@ -162,6 +164,7 @@ function showSchoolSites(snapshot, planned){
     const preferred = planned?.priority_to_check.includes(site.name);
     const card = make("article","","live-site"+(preferred?" preferred":""));
     card.append(make("h3",site.name));
+    if(site.address)card.append(make("p",site.address,"micro"));
     const previous = earlier?.sites.find(row=>row.name===site.name);
     const change = previous && Number.isInteger(previous.queue_count) && Number.isInteger(site.queue_count)
       ? site.queue_count-previous.queue_count : 0;
@@ -170,25 +173,34 @@ function showSchoolSites(snapshot, planned){
       card.append(make("p","学校目录当前不支持这项材料和颜色。","micro"));
       if(site.other_colors.length) card.append(make("p",`可用颜色 ${site.other_colors.join("、")}`,"micro"));
     }
-    const windowLabels = {verify:"开放时间随校历等条件变动，需确认",overlap:"期限前有可用取件窗口",
-      closed_before_due:"期限前没有足够的取件窗口",deadline_passed:"期限已过"};
+    const windowLabels = {verify:"开放时间需向工坊确认",overlap:"期限前有可用取件窗口",
+      closed_before_due:"期限前没有足够的取件窗口",deadline_passed:"预计赶不上截止时间"};
     if(planned && site.matches_color) {
+      if(site.impact){
+        const m=site.impact.margin;
+        card.append(make("p","计入开放时间 · 最早 "+dayTime(site.impact.finish_at)+" 全队完成，"+
+          (m<0?"超时 "+(-m)+" 分钟":"余 "+m+" 分钟"),m<0?"error":"available"));
+      }
       for(const window of site.windows) {
         const due = planned.checkpoints.find(point=>point.label===window.label)?.due;
-        const overlap=window.from ? `（${campusClock.format(new Date(window.from))} 至 ${campusClock.format(new Date(window.to))}）` : "";
+        const overlap=window.next_from?" · 下次可核对 "+campusClock.format(new Date(window.next_from)):window.from ? `（${campusClock.format(new Date(window.from))} 至 ${campusClock.format(new Date(window.to))}）` : "";
         card.append(make("p",`${window.label}${due?`截止 ${campusClock.format(new Date(due))}`:""} · ${windowLabels[window.status]}${overlap}`,"micro"));
       }
-      if(site.eligible_to_check && planned.remaining && $("team").hidden){
+      if(site.eligible_to_check && planned.remaining){
         const pick = make("button","设为意向取件点","secondary");
         pick.type="button";
         pick.addEventListener("click",()=>{
           $("campus-site").value=site.name;
           pick.textContent="已设为意向取件点";
         });
+        if($("campus-site").value===site.name)pick.textContent="已设为意向取件点";
+        pick.addEventListener("click",()=>{for(const other of cards.querySelectorAll(".pick-place"))if(other!==pick)other.textContent="设为意向取件点"});
+        pick.classList.add("pick-place");
         card.append(pick);
       }
     }
     if(planned) {
+      appendPickupActions(card,planned,site);
       const alternative=schoolAlternative(planned,site);
       if(alternative) card.append(alternative);
     }
@@ -199,11 +211,14 @@ function showSchoolSites(snapshot, planned){
     }
     cards.append(card);
   }
-  options.replaceChildren(...(note?[note,official]:[]),cards);
+  if(!planned?.sites.some(s=>s.name===$("campus-site").value && s.eligible_to_check)) $("campus-site").value="";
+  const based=planned && Object.keys(schoolFields().ready_after||{}).length;
+  const reason=make("p",based?"按所选排法的预计完工时刻和取件预留推演。日历仅作提醒，下单后请按校方通知更新。":"尚未计入加工时长，仅比较开放时段。","basis");
+  options.replaceChildren(...(note?[reason,note,official]:[]),cards);
 }
 
 async function syncSchool(){
-  if(syncingSchool) return;
+  if(syncingSchool){schoolRefreshPending=true;return}
   syncingSchool=true;
   $("campus-refresh").disabled=true;
   const label=$("campus-freshness");
@@ -213,27 +228,26 @@ async function syncSchool(){
     const response=await fetch("/api/campus");
     const fresh=await response.json();
     if(!response.ok) throw new Error(fresh.error);
-    if(!$("team").hidden && !teamPlan){
-      label.textContent="请先比较排盘，才能按预计打完时间检查校园取件窗口。";
-      showSchoolSites(fresh,null);
-      return;
-    }
+    paintCampus(fresh,campusSnapshot);
+    const unplannedTeam=!$("team").hidden && !teamPlan;
     const inputs=schoolFields();
     const key=JSON.stringify(inputs);
     if(key!==schoolTaskKey){
       schoolTaskKey=key;
-      schoolDeadlineAnchor=$("team").hidden?new Date().toISOString():teamPlan.generated_at;
+      schoolDeadlineAnchor=$("team").hidden?(current&&!inputsChanged()?current.generated_at:new Date().toISOString()):teamPlan?.generated_at;
     }
     const previousMaterial=$("campus-material").value || String(fresh.materials.find(row=>row.name==="PLA")?.id ?? "");
     const previousColor=$("campus-color").value;
     setOptions($("campus-material"),fresh.materials,previousMaterial);
     const material=fresh.materials.find(row=>row.id===Number($("campus-material").value));
-    setOptions($("campus-color"),material?.colors||[],$("campus-material").value===previousMaterial?previousColor:"");
-    const previousSite=$("campus-site").value.replace(/\s/g,"");
+    const defaultColor=material?.colors?.find(c=>c.name.startsWith("随机"));
+    setOptions($("campus-color"),material?.colors||[],$("campus-material").value===previousMaterial&&previousColor?previousColor:String(defaultColor?.id??""));
+    const previousSite=$("campus-site").value;
     setOptions($("campus-site"),[{id:"",name:"待与工坊确认"},...fresh.sites.map(site=>({id:site.name,name:site.name}))],previousSite);
     const selection = [$("campus-material").value,$("campus-color").value,$("campus-period").value,$("campus-pickup").value];
     let planned=null, invalid="";
-    if(inputs.quantity && inputs.minutes && selection[0] && selection[1]){
+    if(unplannedTeam) invalid="先运行排盘，才能核对取件窗口。";
+    else if(inputs.quantity && inputs.minutes && selection[0] && selection[1]){
       try {
         planned=await post("/api/campus",schoolRequest(inputs));
       } catch(error) {
@@ -245,6 +259,10 @@ async function syncSchool(){
         || selection[3]!==$("campus-pickup").value) {
       planned=null;
       invalid="任务条件已改动，请重新规划。";
+    }
+    if(planned && planned.snapshot_at!==fresh.fetched_at) {
+      schoolRefreshPending=true;
+      return;
     }
     showSchoolSites(fresh,planned);
     if(!$("team").hidden && teamPlan) showTeamSites(planned,invalid);
@@ -258,6 +276,9 @@ async function syncSchool(){
     if(!$("team").hidden && teamPlan) showTeamSites(null,"暂时无法核对学校取件窗口，请联系工坊。");
     $("campus-export").disabled=true;
     $("campus-options").replaceChildren();
+    campusSnapshot=null;
+    paintCampus(null);
+    $("campus-site").replaceChildren(new Option("待与工坊确认",""));
     label.textContent=error.message || "无法读取学校数据。";
     label.className="micro error";
   } finally {
@@ -555,6 +576,7 @@ function routesTable(plan, previous){
     button.append(first,make("span",`${route.upper_minutes} 分`),make("span",`¥${decimal(route.cost)}`));
     button.addEventListener("click",()=>{
       selected=route.id;
+      syncSchool();
       render(plan,previous);
       const replacement=[...document.querySelectorAll(".comparison-option")].find(el=>el.dataset.route===route.id);
       replacement?.focus({preventScroll:true});
@@ -728,7 +750,7 @@ function status(text,error=false) {
 
 function setBusy(value) {
   busy=value;
-  $("try-fit").disabled=$("use-own").disabled=$("trial-next").disabled=$("trial-pass").disabled=value;
+  $("upload-all").disabled=$("try-fit").disabled=$("use-own").disabled=$("trial-next").disabled=$("trial-pass").disabled=value;
   for(const control of document.querySelectorAll("#job input,#job button,#job textarea,#job select")) control.disabled=value;
   syncMilestone();
   syncRun();
@@ -753,6 +775,7 @@ $("file").addEventListener("change",()=>{
   const f = $("file").files[0];
   $("file-name").textContent = f ? `自选模型 · ${f.name}` : "当前使用内置展示支架";
   inspectUpload();
+  syncSchool();
 });
 $("unit").addEventListener("change",inspectUpload);
 
@@ -770,7 +793,7 @@ function acceptPlan(plan, fields, file){
   history.push({input:plan.input,mesh:plan.mesh,revision:plan.revision,recommended:plan.recommended,generated_at:plan.generated_at,agent:plan.agent});
   workflow(3,`切片 ${plan.evaluation.fresh_slices} 次 · 复用 ${plan.evaluation.reused_slices}`);
   status("");
-  if(schoolTaskKey!==JSON.stringify(schoolFields())) syncSchool();
+  schoolTaskKey="";syncSchool();
   const gated=plan.input.fit_minutes && !plan.input.progress?.accepted && plan.recommended;
   $("trial").hidden=!gated;
   if(gated){
@@ -1039,7 +1062,9 @@ fetch("/api/status").then(async r=>{
   return config;
 }).then(({slicer_ready,model_ready,source,resource_names})=>{
   slicerReady = slicer_ready;
-  $("connection").textContent=slicer_ready?"切片工具就绪":"切片工具未配置";
+  $("connection").textContent=slicer_ready?(model_ready?"切片与对话已配置":"切片已配置"):"切片暂不可用";
+  $("connection").classList.toggle("ready",slicer_ready);
+  $("upload-all").disabled=false;
   $("model-status").textContent=model_ready
     ? "模型 API 已配置，点击下方按钮发起调用。"
     : "模型 API 未配置，当前可手动填写条件并运行切片。";
@@ -1070,7 +1095,7 @@ fetch("/api/status").then(async r=>{
 let schoolRefreshPending=false;
 $("campus-refresh").addEventListener("click",syncSchool);
 $("campus-export").addEventListener("click",()=>{
-  if(schoolPlan) download(JSON.stringify(schoolPlan,null,2),"application/json","起造-学校选点方案.json");
+  if(schoolPlan) download(JSON.stringify({...schoolPlan,selected_site:$("campus-site").value||null},null,2),"application/json","起造-学校选点方案.json");
 });
 $("campus-material").addEventListener("change",()=>{
   if(campusSnapshot) refreshColors("");
@@ -1079,7 +1104,7 @@ $("campus-material").addEventListener("change",()=>{
 $("campus-color").addEventListener("change",syncSchool);
 $("campus-period").addEventListener("change",syncSchool);
 $("campus-pickup").addEventListener("change",syncSchool);
-syncSchool();
+window.addEventListener("DOMContentLoaded",()=>syncSchool());
 setInterval(()=>{if(!document.hidden) syncSchool();},60_000);
 
 let revisionContext = null;

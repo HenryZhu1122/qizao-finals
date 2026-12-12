@@ -15,7 +15,7 @@ from urllib.error import HTTPError
 from urllib.parse import urlsplit
 
 from .engine import ROOT, MAX_BYTES, demo_stl, load_resources, plan, preflight, slicer_path
-from .campus import campus_plan, campus_snapshot
+from .campus import campus_plan, campus_snapshot, pickup_reply
 from .team import schedule, team_draft, conversation, short_answer
 
 STATIC = ROOT / "web"
@@ -271,7 +271,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.path = self.path.partition("?")[0]
         resources = {"/":("index.html","text/html"),"/style.css":("style.css","text/css"),
-                     "/app.js":("app.js","text/javascript")}
+                     "/app.js":("app.js","text/javascript"),"/studio.js":("studio.js","text/javascript"),
+                     "/studio.css":("studio.css","text/css"),"/drawing.svg":("drawing.svg","image/svg+xml")}
         if self.path == "/team.js":
             self.send_bytes((STATIC/"team.js").read_bytes(),"text/javascript; charset=utf-8")
         elif self.path in resources:
@@ -325,7 +326,17 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(schedule(payload))
                 return
             if self.path == "/api/team-draft":
-                self.send_json({**team_draft(payload,model_json),"model":os.environ["QIZAO_MODEL_NAME"]})
+                decision = team_draft(payload,model_json)
+                if decision["check_pickup"]:
+                    school = payload.get("school")
+                    if not isinstance(school,dict) or not school.get("assembly"):
+                        decision["answer"]="请先运行一次队伍排程，再核对学校取件时间。"
+                    else:
+                        try:
+                            decision["answer"]=pickup_reply(campus_plan(school))
+                        except (RuntimeError,ValueError):
+                            decision["answer"]="暂时无法核对校园取件安排，请刷新学校数据并检查颜色、校历与时限。"
+                self.send_json({**decision,"model":os.environ["QIZAO_MODEL_NAME"]})
                 return
             if self.path == "/api/brief":
                 fields = parse_brief(payload.get("brief"))

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 560 360" fill="none">
+<defs>
+  <pattern id="grid" width="76" height="36" patternUnits="userSpaceOnUse"><path d="M0 0 76 36M0 36 76 0" stroke="#ffdcbd" stroke-opacity=".17" stroke-width=".65"/></pattern>
+  <linearGradient id="fade"><stop stop-color="white" stop-opacity="0"/><stop offset=".32" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity=".25"/></linearGradient>
+  <mask id="vanish"><rect width="560" height="360" fill="url(#fade)"/></mask>
+  <linearGradient id="top" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#f6d7be"/></linearGradient>
+  <linearGradient id="edge"><stop stop-color="#cb8870"/><stop offset=".42" stop-color="#e7b497"/><stop offset=".57" stop-color="#ad6057"/><stop offset="1" stop-color="#a85750"/></linearGradient>
+  <linearGradient id="mid"><stop stop-color="#da5557"/><stop offset="1" stop-color="#a31432"/></linearGradient>
+  <path id="plate" fill-rule="evenodd" d="M-74 -67H74Q94 -67 94 -47V47Q94 67 74 67H-74Q-94 67 -94 47V-47Q-94 -67 -74 -67Z
+   M-38 -36H38Q47 -36 47 -27V27Q47 36 38 36H-38Q-47 36 -47 27V-27Q-47 -36 -38 -36Z
+   M-80 -45a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M62 -45a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M-80 45a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M62 45a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/>
+  <g id="sheet"><use xlink:href="#plate" transform="matrix(1.07 .507 -1.07 .507 0 0)"/></g>
+  <g id="solid" stroke="#70322c" stroke-opacity=".18" stroke-width=".8">
+    <use xlink:href="#sheet" y="18"/><use xlink:href="#sheet" y="17"/><use xlink:href="#sheet" y="16"/><use xlink:href="#sheet" y="15"/><use xlink:href="#sheet" y="14"/><use xlink:href="#sheet" y="13"/><use xlink:href="#sheet" y="12"/><use xlink:href="#sheet" y="11"/><use xlink:href="#sheet" y="10"/><use xlink:href="#sheet" y="9"/><use xlink:href="#sheet" y="8"/><use xlink:href="#sheet" y="7"/><use xlink:href="#sheet" y="6"/><use xlink:href="#sheet" y="5"/><use xlink:href="#sheet" y="4"/><use xlink:href="#sheet" y="3"/><use xlink:href="#sheet" y="2"/><use xlink:href="#sheet" y="1"/>
+  </g>
+  <g id="cream"><use xlink:href="#solid" fill="url(#edge)"/><use xlink:href="#sheet" fill="url(#top)" stroke="#fff4da" stroke-width="1.3"/></g>
+  <g id="pin"><ellipse rx="12" ry="6" cy="22" fill="#a95d4b"/><path d="M-12 0h24v22q-12 10-24 0z" fill="url(#edge)"/><ellipse rx="12" ry="6" fill="#ffe7ce"/><ellipse rx="5.6" ry="2.9" fill="#9c3537"/></g>
+  <g id="mark" stroke="#ffdcc4" stroke-width="1"><path d="M-6 0H6M0 -6V6"/></g>
+</defs>
+<rect width="560" height="360" fill="url(#grid)" mask="url(#vanish)"/>
+<g transform="translate(269 103)">
+  <g stroke="#fff1d9" opacity=".47" stroke-dasharray="4 5"><path d="M-124 -46V200 M124 -46V209M28 -79V188M-28 12V223"/><use xlink:href="#sheet" y="188"/></g>
+  <use xlink:href="#sheet" y="171" fill="#490617" opacity=".46"/>
+  <use xlink:href="#cream" y="147"/>
+  <use xlink:href="#pin" x="-124" y="103"/><use xlink:href="#pin" x="124" y="103"/><use xlink:href="#pin" x="-28" y="148"/>
+  <use xlink:href="#solid" fill="#67081b" y="75"/>
+  <use xlink:href="#sheet" y="75" stroke="#fa9990" fill="url(#mid)"/>
+  <use xlink:href="#pin" x="-124" y="31"/><use xlink:href="#pin" x="124" y="31"/><use xlink:href="#pin" x="-28" y="76"/>
+  <use xlink:href="#cream"/>
+  <g fill="none" stroke="#fff1d9" opacity=".85"><path d="M-135 -37 -174 -59 -207 -59M-45 -92 -177 -30M-48 -99l7 14 M-181 -37l7 14M110 -33 175 -65h43M167 84h63M97 188l57 26h64" stroke-width=".9"/>
+    <circle cx="110" cy="-33" r="3"/><circle cx="167" cy="84" r="3"/><circle cx="97" cy="188" r="3"/></g>
+  <g font-family="monospace" font-size="11" fill="#ffe6ce" letter-spacing="1"><text x="-123" y="-74" transform="rotate(-25 -123 -74)">22 mm</text><text x="177" y="-72">01 / A</text><text x="183" y="77">02 / B</text><text x="164" y="207">03 / C</text></g>
+  <use xlink:href="#mark" x="-210" y="69"/><use xlink:href="#mark" x="-140" y="211"/><use xlink:href="#mark" x="184" y="2"/>
+</g></svg>

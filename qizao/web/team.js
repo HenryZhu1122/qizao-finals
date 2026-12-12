@@ -5,17 +5,19 @@ const numberFields=["minutes","work","budget","pickup","wait_a","wait_b"];
 const teamChoice=()=>teamField("goal").value;
 const labelOf=id=>id==="small"?"A":"B";
 
-function teamSchoolFields(){
+function teamSchoolFields(items=parts,plan=teamPlan){
   const sum=list=>list.reduce((n,p)=>n+p.qty,0);
-  const quantity=sum(parts), accepted=sum(parts.filter(p=>p.done));
-  const needed=sum(parts.filter(p=>p.needed&&!p.done));
-  const minutes=teamField("minutes").valueAsNumber;
-  const kitDeadline=minutes-teamField("work").valueAsNumber;
+  const quantity=sum(items), accepted=sum(items.filter(p=>p.done));
+  const count=sum(items.filter(p=>p.needed&&!p.done));
+  const needed=count && plan?.one_trip?quantity-accepted:count;
+  const minutes=plan?.minutes??teamField("minutes").valueAsNumber;
+  const work=plan?.work??teamField("work").valueAsNumber;
+  const kitDeadline=minutes-work;
   // Only the outstanding items count towards the next pickup.
   const due=needed===quantity-accepted && needed>0 ? kitDeadline : minutes;
-  const ready_after=teamPlan?{"全量":Math.max(0,teamPlan.best.full-teamPlan.pickup),
-    "首批":Math.max(0,teamPlan.best.kit-teamPlan.pickup)}:{};
-  return {quantity,accepted,minutes:Math.max(1,due),ready_after,milestone:
+  const ready_after=plan?{"全量":Math.max(0,plan.best.full-plan.pickup),
+    "首批":Math.max(0,plan.best.kit-plan.pickup)}:{};
+  return {quantity,accepted,minutes:Math.max(1,due),ready_after,assembly:{deadline:minutes,work,requires_kit:!!needed},milestone:
     needed>0 && needed<quantity-accepted ? {pieces:accepted+needed,minutes:Math.max(1,kitDeadline)}:null};
 }
 
@@ -45,7 +47,7 @@ function message(text,err=false){
 }
 function lock(on){
   working=on;
-  for(const el of document.querySelectorAll("#team button,#team input,#team textarea,#team select,#try-fit,#use-own,#team-demo,#team-own")) el.disabled=on;
+  for(const el of document.querySelectorAll("#team button,#team input,#team textarea,#team select,#try-fit,#use-own,#team-demo,#team-own,#upload-all")) el.disabled=on;
   if(!on){
     for(const letter of ["a","b"]) teamField("wait_"+letter).disabled=teamField("off_"+letter).checked;
     teamField("ask").disabled=$("brief-controls").hidden;
@@ -103,7 +105,7 @@ function rows(){
 function settings(){
   const data={goal:teamChoice()};
   for(const k of numberFields) data[k]=teamField(k).value===""?null:teamField(k).valueAsNumber;
-  for(const k of ["off_a","off_b"]) data[k]=teamField(k).checked;
+  for(const k of ["off_a","off_b","one_trip"]) data[k]=teamField(k).checked;
   return data;
 }
 async function calculate(){
@@ -115,6 +117,7 @@ async function calculate(){
   if(parts.reduce((s,p)=>s+(p.done?0:p.file.size),0)>2.9*1024*1024) return message("待打文件总量超过 2.9 MiB，请精简网格。",true);
   if(parts.reduce((s,p)=>s+p.qty,0)>16)return message("清单总件数不能超过 16，请分批规划。",true);
   lock(true);
+  teamPlan=null;schoolPlan=null;
   teamField("result").hidden=true;
   message("正在逐件检查网格、调用切片器、比较加工顺序…");
   teamField("status").scrollIntoView({block:"center"});
@@ -135,10 +138,15 @@ function showTeam(plan){
   out.replaceChildren();
   const inTime=best.on_time&&best.affordable;
   const head=make("h2",!inTime?"当前方案超出限制":plan.ready_now?"必需件已拿齐，现在就能开工":
-    "预计第 "+best.kit+" 分钟开工，第 "+best.finish+" 分钟完成");
+    "样机排程 · "+(plan.one_trip?"一次取齐":"可分批取"));
   out.append(head);
+  const stats=make("div","","plan-metrics");
+  for(const [title,val] of [["装配开工",best.kit+" 分"],["全部取齐",best.full+" 分"],["随取随装完成",best.finish+" 分"],["估算费用","¥"+decimal(best.cost)]]){
+    const tile=make("div");tile.append(make("small",title),make("strong",val));stats.append(tile);
+  }
+  out.append(stats);
   const clockAt=n=>campusClock.format(new Date(Date.parse(plan.generated_at)+n*60000)).slice(0,-3);
-  out.append(make("p","按样机等待上界　"+clockAt(best.kit)+" 开工　·　"+clockAt(best.full)+" 取齐　·　"+clockAt(best.finish)+" 完成","micro"));
+  out.append(make("p","假设打完即可取件　"+clockAt(best.kit)+" 开工　·　"+clockAt(best.full)+" 取齐　·　"+clockAt(best.finish)+" 完成","micro"));
   const compare=(v,subject)=>subject+(v===0?"不变":(v>0?"提前 ":"推迟 ")+Math.abs(v)+" 分钟");
   const lead=make("p","","lead");
   const summary=[];
@@ -146,13 +154,14 @@ function showTeam(plan){
   if(!best.on_time) summary.push("按当前预算选择的方案晚 "+(best.finish-minutes)+" 分钟。");
   if(best.batches.length){
     const first=best.batches.filter(b=>parts[b.part-1].needed).sort((a,b)=>a.end-b.end);
-    if(first.length) summary.push("先取 "+first.map(b=>name(b.part)+" × "+parts[b.part-1].qty).join("、")+"。");
+    if(plan.one_trip)summary.push("仅取一次，请待全部打完后取齐。");
+    else if(first.length) summary.push("先取 "+first.map(b=>name(b.part)+" × "+parts[b.part-1].qty).join("、")+"。");
     summary.push("与各机按清单顺序打印相比，"+compare(baseline.kit-best.kit,"开工")+ "，"+compare(baseline.finish-best.finish,"完成时间")+"。");
     const delta=best.cost-baseline.cost;
     summary.push(Math.abs(delta)<0.005?"费用相同。":"费用"+(delta<0?"少 ":"多 ")+"¥"+decimal(Math.abs(delta))+"。");
     if(best.full>best.kit && work) summary.push("装配和等余件可重叠 "+Math.min(work,best.full-best.kit)+" 分钟。");
   }else summary.push("不用再下打印单。");
-  if(inTime) summary.push("截止前还剩 "+(minutes-best.finish)+" 分钟。");
+  if(inTime) summary.push("不计闭馆等待，余 "+(minutes-best.finish)+" 分钟。");
   lead.textContent=summary.join(" ");out.append(lead);
   const routeLines=[];
   const table=make("table","","team-table");
@@ -192,15 +201,18 @@ function showTeam(plan){
   for(const [device,wait] of Object.entries(plan.waits)){
     const batches=best.batches.filter(b=>b.device===device);
     if(!batches.length)continue;
-    const spare=Math.min(...batches.map(b=>minutes-pickup-b.end-(parts[b.part-1].needed?work:0)));
+    const spare=Math.min(...batches.map(b=>minutes-pickup-b.end-((parts[b.part-1].needed||plan.one_trip&&!plan.ready_now)?work:0)));
     const next="样机 "+labelOf(device)+" · "+(spare>=0?
       "若等候超过 "+(wait[1]+spare)+" 分钟，这份排法就会超时。当前最多还能多等 "+spare+" 分钟。":
       "按此顺序，至少要追回 "+(-spare)+" 分钟。");
     out.append(make("p",next,"progress-reading"));routeLines.push(next);
   }
   const sites=make("p",best.batches.length?"正在按预计打完时间核对学校取件窗口…":"本次无需取件。","micro");
-  sites.id="team-sites";out.append(sites);
-  out.append(make("small",plan.source+"。同种零件同机连续打，换盘 5 分钟。假设可以分批取件，每次路程 "+pickup+" 分钟，有队友能分别取件。学校地点单数与样机等待分开显示。"));
+  sites.id="team-sites";
+  const campusPanel=make("div","","team-pickup");
+  campusPanel.append(sites,Object.assign(make("a","查看取件安排 →"),{href:"#campus-live-title"}));
+  stats.after(campusPanel);
+  out.append(make("small",plan.source+"。同种零件同机连续打，换盘 5 分钟。"+(plan.one_trip?"全部打完后取一次":"队友可分批取件")+"，每次路程 "+pickup+" 分钟。学校地点单数与样机等待分开显示。"));
   for(const warning of plan.stats.warnings) out.append(make("p",warning,"error"));
   const details=make("details");
   details.append(make("summary","查看 "+plan.checked+" 种排法的比较依据 · 新切片 "+plan.stats.fresh+" 次，复用 "+plan.stats.cached+" 次"));
@@ -211,10 +223,10 @@ function showTeam(plan){
   out.append(details);
   const actions=make("div","","team-actions"), save=make("button","下载队友分工单","primary"),audit=make("button","导出比较记录","secondary");
   const list=parts.map(({file,...row})=>row);
-  save.onclick=()=>download(["起造 · 队伍加工清单",plan.generated_at,plan.source,...summary,sites.textContent,
+  save.onclick=()=>download(["起造 · 队伍加工清单",plan.generated_at,plan.source,...summary,sites.innerText,"意向取件点："+($("campus-site").value||"待确认"),
     ...routeLines,"开工上界 "+best.kit+" 分钟，取齐上界 "+best.full+" 分钟，预计完成 "+best.finish+" 分钟，合计 ¥"+decimal(best.cost),
     "请与工坊确认等待、能否分批取件和实际报价。"].join("\r\n"),"text/plain;charset=utf-8","起造-队伍分工单.txt");
-  audit.onclick=()=>download(JSON.stringify({parts:list,plan},null,2),"application/json","起造-多零件排程.json");
+  audit.onclick=()=>download(JSON.stringify({parts:list,plan,school:schoolPlan,selected_site:$("campus-site").value||null},null,2),"application/json","起造-多零件排程.json");
   const revise=make("button","问起造或反馈试装","secondary"),change=make("button","改清单和排队时间","quiet");
   revise.onclick=()=>{teamField("text").scrollIntoView({block:"center"});teamField("text").focus({preventScroll:true})};
   change.onclick=()=>$("team").scrollIntoView({block:"start"});
@@ -222,16 +234,26 @@ function showTeam(plan){
   out.append(actions);
 }
 
+function earliestSite(planned){
+  return planned.sites.filter(s=>s.impact).sort((a,b)=>b.impact.margin-a.impact.margin)[0];
+}
+function campusOutcome(s){
+  return s?"按 "+s.name+" 开放时段，最早 "+dayTime(s.impact.finish_at)+" 全队完成，"+
+    (s.impact.margin<0?"超时 "+(-s.impact.margin)+" 分钟":"余 "+s.impact.margin+" 分钟"):"还需确认可用地点与时段";
+}
 function showTeamSites(planned,invalid){
   const target=$("team-sites");
   if(!target || !teamPlan?.best.batches.length)return;
   if(!planned){target.textContent=invalid||"请刷新学校数据，再核对取件窗口。";return}
   const checks=planned.sites.map(s=>{
-    const state=!s.matches_color?"无此颜色":!s.eligible_to_check?"赶不上取件":
-      s.windows.some(w=>w.status==="verify")?"需核对校历":"有取件窗口";
+    const state=!s.matches_color?"无此颜色":s.windows.some(w=>w.status==="verify")?"需核对校历":
+      !s.eligible_to_check?"赶不上取件":"有取件窗口";
     return s.name+" 排队 "+(s.queue_count??"未知")+" 单 · "+state;
   });
-  target.textContent=planned.material+" / "+planned.color+"　"+checks.join("　｜　")+"。按样机预计完工后筛选，校方未承诺交期。";
+  const first=earliestSite(planned);
+  const heading=campusOutcome(first);
+  target.parentElement.classList.toggle("missed",!!first&&first.impact.margin<0);
+  target.replaceChildren(make("strong",heading),make("span",checks.join("　｜　")+"。以样机工时推演，需与工坊确认。"));
 }
 
 async function demo(){
@@ -294,7 +316,7 @@ teamField("form").onsubmit=e=>{e.preventDefault();calculate()};
 const teamChat=conversationLog("team-log");
 let pending=null;
 const goals={finish:"尽早完成联调",cost:"预算优先",kit:"装配组先开工"};
-const changeLabels={minutes:"剩余分钟",work:"装配分钟",budget:"剩余预算（元）",pickup:"取件分钟",
+const changeLabels={one_trip:"只能一次取齐",minutes:"剩余分钟",work:"装配分钟",budget:"剩余预算（元）",pickup:"取件分钟",
   wait_a:"A 等待分钟",wait_b:"B 等待分钟",off_a:"A 停用",off_b:"B 停用",goal:"优先目标"};
 
 function dropTrial(){
@@ -320,8 +342,8 @@ function teamDigest(plan){
   return {本次推荐:summarize(r),清单顺序:summarize(prior),
     相对清单顺序:"装配开工"+cmp(r.kit,prior.kit)+"，零件取齐"+cmp(r.full,prior.full)+
       "，整队完成"+cmp(r.finish,prior.finish)+"。",
-    完成条件:"零件全部取齐且装配联调结束。装配可与余件打印重叠。",
-    队列等待分钟:plan.waits,截止分钟:plan.minutes,预算内:r.affordable,准时:r.on_time};
+    完成条件:plan.one_trip?"未取的件全部打完后一次取齐，必需件已齐时可立即装配。":"零件全部取齐且装配联调结束。装配可与余件打印重叠。",
+    队列等待分钟:plan.waits,截止分钟:plan.minutes,预算内:r.affordable,仅样机工期达标未计闭馆:r.on_time};
 }
 function partSummary(list){
   return list.map(({qty,done,needed,unit},i)=>({id:i+1,qty,done,needed,unit}));
@@ -329,11 +351,11 @@ function partSummary(list){
 function teamContext(){
   const ctx={recent:teamChat.recent(),current:{settings:settings(),items:partSummary(parts),plan:teamDigest(teamPlan)}};
   if(pending)ctx.trial={settings:pending.opts,items:partSummary(pending.list),plan:teamDigest(pending.plan),
-    相比原计划:teamPlan?deltaText(pending.plan.best,teamPlan.best):null,revision:pending.note};
+    相比原计划:teamPlan?deltaText(pending.plan.best,teamPlan.best):null,revision:pending.note,试算取件:pending.campus};
   if(schoolPlan && schoolTaskKey===JSON.stringify(schoolFields())){
     ctx.campus={read:schoolPlan.snapshot_at,material:schoolPlan.material,color:schoolPlan.color,
       sites:schoolPlan.sites.map(s=>({name:s.name,queue:s.queue_count,color:s.matches_color,
-        windows:s.windows.map(w=>w.status)}))};
+        address:s.address,按开放时段推演:s.impact,windows:s.windows.map(w=>[w.label,w.status,w.from,w.to,w.next_from])}))};
   }
   return ctx;
 }
@@ -378,7 +400,7 @@ function differences(trial){
 function trialSummary(plan){
   const r=plan.best;
   const margin=plan.minutes-r.finish;
-  return "预计第 "+r.kit+" 分钟开工，第 "+r.full+" 分钟取齐，第 "+r.finish+" 分钟完成，估算 ¥"+decimal(r.cost)+
+  return "假设打完即可取，第 "+r.kit+" 分钟开工，第 "+r.full+" 分钟取齐，第 "+r.finish+" 分钟完成，估算 ¥"+decimal(r.cost)+
     "。"+(margin<0?"超时 "+(-margin)+" 分钟。":"还剩 "+margin+" 分钟。")+
     (r.affordable?"":"超预算 ¥"+decimal(r.cost-plan.budget)+"。");
 }
@@ -396,6 +418,7 @@ function renderTrial(){
   draft.append(make("strong","试算中使用的变更 · 尚未采用"),make("p",differences(preview).join("，")));
   if(preview.note)draft.append(make("p",preview.note));
   draft.append(make("p",trialSummary(preview.plan)));
+  if(preview.campus)draft.append(make("strong",preview.campus));
   const apply=make("button","确认变更并重算","primary"),discard=make("button","保留原计划","quiet");
   apply.id="team-apply";discard.id="team-discard";
   apply.onclick=async()=>{
@@ -405,7 +428,7 @@ function renderTrial(){
       const plan=await computeTeam(preview.list,preview.opts);
       parts=preview.list;
       for(const [key,value] of Object.entries(preview.opts)){
-        if(key.startsWith("off_")) teamField(key).checked=value;
+        if(key.startsWith("off_")||key==="one_trip") teamField(key).checked=value;
         else teamField(key).value=value??"";
       }
       teamChat.add("assistant","已采用："+differencesBefore+"。"+trialSummary(plan),"排程工具");
@@ -426,6 +449,16 @@ async function previewTeam(trial){
   }
   const previous=pending?.plan;
   trial.plan=await computeTeam(trial.list,trial.opts);
+  if(trial.plan.best.batches.length){
+    const fields=teamSchoolFields(trial.list,trial.plan);
+    try{
+      const check=await post("/api/campus",{...schoolRequest(fields),
+        deadline_anchor:trial.plan.generated_at,pickup_minutes:Math.max(1,trial.plan.pickup)});
+      trial.campus=check.material+" · "+check.color.split("（")[0]+"　"+campusOutcome(earliestSite(check));
+    }catch{
+      trial.campus="暂未核对校园开放时间，采用后请刷新取件安排。";
+    }
+  }
   const r=trial.plan.best;
   const order=r.batches.map(b=>labelOf(b.device)+" 打"+trial.list[b.part-1].name).join("，");
   const sentence=trialSummary(trial.plan)+(teamPlan?" 和已确认方案比，"+deltaText(r,teamPlan.best):"")+
@@ -506,8 +539,14 @@ teamField("ask").onclick=async()=>{
   lock(true);
   draft.textContent="正在结合这份计划分析…";
   try{
-    const data=await post("/api/team-draft",{names:parts.map(p=>p.name),text,dialog});
-    if(data.answer&&!Object.keys(data.changes).length&&!data.replace_part)teamChat.add("assistant",data.answer,data.model);
+    const source=pending?.plan||teamPlan;
+    const school=source?{...schoolRequest(teamSchoolFields(pending?.list||parts,source)),
+      deadline_anchor:source.generated_at,pickup_minutes:Math.max(1,source.pickup)}:null;
+    const data=await post("/api/team-draft",{names:parts.map(p=>p.name),text,dialog,school});
+    if(data.answer&&!Object.keys(data.changes).length&&!data.replace_part){
+      const tag=data.check_pickup?(pending?" · 试算取件":" · 校园取件"):"";
+      teamChat.add("assistant",data.answer,data.model+tag);
+    }
     if(data.discard){dropTrial();teamChat.add("assistant","试算已取消。","排程工具");return}
     if(Object.keys(data.changes).length){
       draft.textContent="已识别变更，正在调用切片和排程工具试算…";

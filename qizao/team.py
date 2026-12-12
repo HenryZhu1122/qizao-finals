@@ -122,6 +122,10 @@ def team_draft(body, ask):
     ctx = conversation(body)
     wait = continued_wait(text,ctx)
     facts = explicit_updates(text,names)
+    if re.search(r"只能(?:去)?取一次|只能一次取齐|不能分批取|不允许分批取",text):
+        facts["one_trip"] = True
+    elif re.search(r"可以分批取|允许分批取|能分批去取",text):
+        facts["one_trip"] = False
     if facts:
         ctx["本轮明确变更"] = facts
     if wait:
@@ -135,12 +139,16 @@ def team_draft(body, ask):
         '比较只用数据中现成的对比结论，不要自行推算。禁止输出字段名或英文术语。用同学间的口吻，'
         '描述具体部件、顺序与取舍。只解释当前事实，变更时的时间和费用会由系统另行给出。'
         '学校队列是地点单数，不能直接推算分钟。只问原因时只输出answer。'
+        '询问哪个校内取件点来得及、现场是否赶得上或何时取件，输出{"check_pickup":true}交给校历工具复核。'
+        '样机准时仅表示机器端工期，未含闭馆等待，不得当作实际交付结论。'
         '报告试装尺寸不合或请求上传新版时，输出整数编号，例如{"replace_part":2,"answer":"请上传新版。"}；'
         '有歧义时只追问编号。试装失败的件不算拿齐，不要推断新版待打件数或扣减预算。'
         '如果要改动或假设不同条件，在顶层同时输出以下变更字段供程序试算，answer留空。'
         '有trial时延续试算的差异会自动合并，只需输出新增变更。明确要求回到原方案或取消试算时输出discard:true。'
         '追问新的等待分钟必须用wait_a或wait_b，沿用trial中正在讨论的机器。程序会自动试算，无需询问是否试算。'
         '明确变更某种待打数量用quantities，如{"quantities":{"2":3}}；已拿齐用done。'
+        '只能取一次时one_trip为true，能分批取时为false。问学校取件时先说能否赶上，再用各点finish_at说明最早完成时刻。'
+        'finish_at是已考虑开门和装配的推演时间，不是校方承诺。校园选点数据对应当前方案，试算取件仅对应试算。'
         '只写明确提及的字段，不能推测。示例格式 {"needed":[2,3],"done":[1],"wait_a":90,'
         '"wait_b":45,"off_a":false,"off_b":true,"minutes":180,"work":40,"budget":80}。'
         'needed是先装配必须的零件编号完整列表，done是已经全部取到的品类编号，部分到货不算。'
@@ -167,7 +175,7 @@ def team_draft(body, ask):
             if isinstance(value,str) and re.fullmatch(r"[0-9]{1,5}",value.strip()):
                 value=int(value)
             changes[key] = number(value,low,high,key)
-    for key in ("off_a","off_b"):
+    for key in ("off_a","off_b","one_trip"):
         if type(raw.get(key)) is bool:
             changes[key] = raw[key]
     for key in ("needed","done"):
@@ -186,7 +194,10 @@ def team_draft(body, ask):
             changes["done"].remove(index)
             if not changes["done"]:
                 del changes["done"]
+    check_pickup = raw.get("check_pickup") is True or bool(re.search(
+        r"去哪[里儿]?取|哪.{0,6}(取件点|地点|工坊|有取件窗口)|开放时段|能赶上|赶得上|能按时|来得及|几点取",text))
     return {"changes":changes,"answer":"" if changes else short_answer(raw),"replace_part":index,
+            "check_pickup":check_pickup and not changes and index is None and raw.get("discard") is not True,
             "discard":raw.get("discard") is True}
 
 
@@ -246,6 +257,9 @@ def measure_parts(items, resources):
 
 
 def schedule(body):
+    one_trip = body.get("one_trip",False)
+    if type(one_trip) is not bool:
+        raise ValueError("请核对取件方式。")
     goal = body.get("goal","finish")
     if goal not in ("finish","kit","cost"):
         raise ValueError("请确认优化目标。")
@@ -308,6 +322,8 @@ def schedule(body):
             def ready(key, subset):
                 return max((b[key]+pickup for b in batches if b["part"] in subset),default=0)
             kit,full = ready("end",needed),ready("end",items)
+            if one_trip and needed.intersection(items):
+                kit = full
             cost = round(sum(b["cost"] for b in batches),2)
             end = max(full,kit+work)
             routes.append(dict(batches=batches,kit=kit,full=full,finish=end,cost=cost,
@@ -327,6 +343,6 @@ def schedule(body):
     fastest = min(routes,key=lambda r:(not r["affordable"],max(0,r["cost"]-budget),r["full"],r["cost"],r["kit"]))
     for b in best["batches"]:
         b["measurement"] = choices[b["part"],b["device"]]
-    return dict(best=best,baseline=baseline,fastest=fastest,source=source,waits=waits,goal=goal,
+    return dict(best=best,baseline=baseline,fastest=fastest,source=source,waits=waits,goal=goal,one_trip=one_trip,
         checked=len(routes),stats=stats,generated_at=datetime.now(SHANGHAI).isoformat(timespec="seconds"),
         ready_now=not bool(needed.intersection(items)),work=work,minutes=minutes,budget=budget,pickup=pickup)
