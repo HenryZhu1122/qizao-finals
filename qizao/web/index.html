@@ -10,25 +10,25 @@
   <script src="/team.js" defer></script>
   <script src="/studio.js" defer></script>
 </head>
-<body>
+<body data-view="home">
   <header class="top"><div class="wrap brand">
-    <a class="wordmark" href="#start" aria-label="起造 · 返回工作台"><svg width="36" height="39" viewBox="0 0 36 39" aria-hidden="true"><path fill="currentColor" d="M18 0 35 9 18 18 1 9ZM1 13l15 8v7L1 20Zm34 0v7l-15 8v-7ZM1 24l17 9 17-9v6l-17 9-17-9Z"/></svg>起造</a>
+    <a class="wordmark" href="#start" aria-label="起造 · 返回首页"><svg width="36" height="39" viewBox="0 0 36 39" aria-hidden="true"><path fill="currentColor" d="M18 0 35 9 18 18 1 9ZM1 13l15 8v7L1 20Zm34 0v7l-15 8v-7ZM1 24l17 9 17-9v6l-17 9-17-9Z"/></svg>起造</a>
     <span class="school-tag">上海交通大学<br>校园 3D 打印助手</span>
-    <nav><a href="#desk">工作台</a><a href="#campus">校园工坊</a><a href="https://make.sjtu.edu.cn/thdprint/upload" target="_blank" rel="noopener">学校下单 ↗</a></nav>
+    <nav><a href="#start">首页</a><a href="#desk">当前任务</a><a href="#campus">校园取件</a><a href="https://make.sjtu.edu.cn/thdprint/upload" target="_blank" rel="noopener">学校下单 ↗</a></nav>
     <span id="connection" class="connection">连接中…</span>
   </div></header>
   <main class="wrap" id="start">
     <section class="banner" id="drop">
-      <div class="banner-copy"><p class="kicker">SJTU　 /　 3D PRINTING</p>
-      <h1>先打哪几件，<br>队友能早点开工？</h1>
-      <p class="sub">按装配需求排盘，结合校内工坊时段安排取件。</p>
+      <div class="banner-copy"><p class="kicker">上海交通大学　 /　 校园工坊</p>
+      <h1>校内 3D 打印<br><em>先算好交付时间</em></h1>
+      <p class="sub">上传零件，看看先打哪个、何时能装、去哪取。</p>
       <div class="start-actions">
         <button type="button" class="upload" id="upload-all" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>上传 STL</button>
         <input type="file" id="unified" multiple accept=".stl" hidden>
-        <button type="button" id="team-demo" disabled>体验交龙校内赛　→</button>
+        <button type="button" id="team-demo" disabled>试用交龙案例　→</button>
       </div>
-      <p class="tip" id="drop-note" role="status">可拖入 1–5 个文件，单个 ≤ 2 MiB。STL 上传至切片服务，请勿使用保密图纸。</p></div>
-      <img src="/drawing.svg" alt="" class="drawing">
+      <p class="tip" id="drop-note" role="status">可拖入 1–5 个 STL，每个限 2 MiB。请勿上传保密图纸。</p></div>
+      <img src="/hero.webp" alt="3D 打印的支架、框和垫块" class="drawing">
     </section>
     <section id="campus" aria-labelledby="desk-live">
       <div class="block-title"><h2 id="desk-live">校园工坊</h2><span id="campus-clock" role="status">读取学校数据中…</span><button id="pulse" type="button">刷新</button></div>
@@ -37,7 +37,7 @@
         <a target="_blank" rel="noopener" href="https://jwc.sjtu.edu.cn/info/1252/127301.htm">交大校历 ↗</a>
         <a target="_blank" rel="noopener" href="https://make.sjtu.edu.cn/">学创加工平台 ↗</a></div>
     </section>
-    <div id="desk" class="mode-strip">
+    <div class="path"><a href="#start">← 返回首页</a><span id="view-title"></span><a href="#desk" id="back-job">回到当前任务 →</a></div><div id="desk" class="mode-strip">
       <div><b id="current-label">当前模型</b><span id="model-name">内置展示支架</span><small id="source">演示设备与费率</small></div>
       <div class="mode-buttons">
         <button type="button" class="secondary" id="use-own" disabled>上传单个 STL</button>
@@ -59,7 +59,7 @@
           </div>
           <div class="team-settings">
             <label>优先目标<select id="team-goal"><option value="finish">尽早完成联调</option><option value="kit">装配组先开工</option><option value="cost">预算优先</option></select></label>
-            <label>离截止（分）<input id="team-minutes" type="number" value="240" min="1" max="10080" required></label>
+            <label>距截止（分）<input id="team-minutes" type="number" value="240" min="1" max="10080" required></label>
             <label>装配联调（分）<input id="team-work" type="number" value="60" min="0" max="720" required></label>
             <label>取件路程（分）<input id="team-pickup" type="number" value="10" min="0" max="120" required></label>
             <label>剩余预算（元）<input id="team-budget" type="number" value="60" min="1" max="10000" required></label>
@@ -72,12 +72,12 @@
             <label class="check"><input id="team-off_b" type="checkbox">B 停用</label>
           </div>
           <small>若已问过工坊，可填具体等待时间。校方公布的排队单数无法直接换算成分钟。只勾选整类都到手的零件，已到手的品类无需重新上传。</small>
-          <button class="primary" id="team-run">比较排盘和联调时间</button>
+          <button class="primary" id="team-run">计算打印顺序和完工时间</button>
         </form>
       </div>
       <div class="panel team-agent" id="team-chat">
-        <div class="section-head"><h3>和起造聊聊这份清单</h3><button type="button" class="quiet" id="team-clear">清空对话</button></div>
-        <p class="micro" id="team-hint">DeepSeek 可读取本次近期对话、零件名、计划摘要和工坊信息。STL 留在切片服务。试算确认后才生效。</p>
+        <div class="section-head"><h3>和起造商量</h3><button type="button" class="quiet" id="team-clear">清空对话</button></div>
+        <p class="micro" id="team-hint">DeepSeek 可读对话、零件名和方案，不接收 STL。确认后才改计划。</p>
         <div id="team-log" class="chat-log" role="log" aria-label="队伍对话"></div>
         <div class="chat-shortcuts">
           <button type="button" class="secondary" data-chat="为什么按这个顺序打？现在谁在等谁？">为什么这么排</button>
@@ -86,7 +86,7 @@
           <button type="button" class="secondary" data-chat="按刚才的计划和学校数据，哪个地点有取件窗口？若没有请说明原因。">去哪里取</button>
           <button type="button" class="secondary" id="team-revise">试装有问题，换 STL</button>
         </div>
-        <textarea id="team-text" aria-label="和起造对话" rows="2" maxlength="400" placeholder="问问为什么这样排，或告诉我哪件装不上、哪台机器能接单了……"></textarea>
+        <textarea id="team-text" aria-label="和起造对话" rows="2" maxlength="400" placeholder="比如，只有我一个人能去取，还来得及吗？"></textarea>
         <div class="team-actions"><button id="team-ask" class="primary">发送给起造</button>
           <button type="button" class="quiet" id="team-example">填入队友消息</button></div>
         <div id="team-draft" aria-live="polite"></div>
@@ -123,7 +123,7 @@
     </section>
     <div class="workspace" id="single">
       <section class="panel inputs" aria-labelledby="task">
-        <h2 id="task">制作条件</h2>
+        <h2 id="task">打印要求</h2>
         <form id="job" inert>
           <div class="file">
             <label>上传 STL<input type="file" id="file" accept=".stl"></label>
@@ -170,11 +170,11 @@
           <div class="fields">
             <label>数量（件）<input id="quantity" type="number" min="1" max="16" step="1" value="6" required></label>
             <label>预算（元）<input id="budget" type="number" min="0.01" max="10000" step="0.01" value="60" required></label>
-            <label>全量（分）<input id="minutes" type="number" min="1" max="10080" step="1" value="260" required></label>
+            <label>剩余时间（分）<input id="minutes" type="number" min="1" max="10080" step="1" value="260" required></label>
           </div>
           <button type="button" class="quiet" data-due="minutes">按日期换算截止时间</button>
           <fieldset>
-            <legend>交付方式</legend>
+            <legend>取件与试装</legend>
             <label class="check"><input id="fit" type="checkbox">只先打一件，试装通过再开余盘</label>
             <label id="hold-label" hidden>预留试装（分钟，另算 5 分钟换盘）<input id="hold" type="number" min="1" max="240" value="15" required></label>
             <label class="check"><input id="parallel" type="checkbox" checked>允许两台设备并行加工</label>
@@ -206,14 +206,14 @@
             <label class="check"><input id="offline-a" type="checkbox"><span id="resource-a">样机 A 暂停接单</span></label>
             <label class="check"><input id="offline-b" type="checkbox"><span id="resource-b">样机 B 暂停接单</span></label>
           </details>
-          <button class="primary" id="run" type="submit">运行切片并比较</button>
+          <button class="primary" id="run" type="submit">计算工时和费用</button>
           <div class="button-row"><button type="button" class="secondary" id="delay-demo">模拟 B 多排 15 分钟</button><button type="button" class="secondary" id="disrupt">模拟样机 B 停用</button><button type="button" class="quiet" id="reset">恢复默认示例</button></div>
           <p class="micro">所有期限从本次任务开始计时。加工方需核对设备、时段和用途。双机方案假设两台设备可独立准备和运行。</p>
         </form>
         <noscript>请启用 JavaScript 后运行制作规划。</noscript>
       </section>
       <section class="panel results" aria-labelledby="comparison">
-        <div class="section-head"><h2 id="comparison">交付方案</h2><div class="export-actions"><a href="#campus-live-title">查取件时间 ↓</a><button type="button" class="secondary" id="handoff" disabled>下载加工核对单</button><button type="button" class="quiet" id="export" disabled>导出 JSON</button></div></div>
+        <div class="section-head"><h2 id="comparison">交付方案</h2><div class="export-actions"><a href="#campus-live-title">查取件时间 →</a><button type="button" class="secondary" id="handoff" disabled>下载加工核对单</button><button type="button" class="quiet" id="export" disabled>导出 JSON</button></div></div>
         <ol class="workflow" aria-label="工作流程">
           <li id="step-check">模型预检</li><li id="step-slice">样盘切片</li><li id="step-plan">交付比较</li>
         </ol>

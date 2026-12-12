@@ -70,6 +70,7 @@ const path=require("node:path");
     assert.notEqual(hash(start,2),hash(applied,2));
     for(const i of [1,3])assert.equal(hash(start,i),hash(applied,i));
     assert.equal(applied.minutes,190);assert.equal(applied.budget,56);
+    await p.getByText("修改清单和排队时间",{exact:true}).click();
     await el("team-back").click();
     await act("try-fit","plan");
     await el("brief").fill("为什么要先打一件？和直接打印相比，相差多少分钟？");

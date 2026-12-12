@@ -167,3 +167,91 @@ a{text-underline-offset:4px}
  footer{padding-bottom:70px}
 }
 @media(max-width:380px){.brand .school-tag{display:none}.drawing{opacity:.7;right:-11%}.start-actions button,.start-actions .upload{padding:10px 8px}.block-title{gap:6px}.part-line{grid-template-columns:repeat(2,minmax(0,1fr))}.part-line label:first-child{grid-column:1/-1}}
+
+/* One surface at a time. Preserve form, plan and conversation when switching. */
+body:not([data-view=work]) :is(#desk,#single,#team,#trial,#chat-jump),body:not([data-view=home]) :is(#drop,.quick-start),body[data-view=home] :is(.path,.campus-live),body[data-view=work] :is(#campus,.campus-live,#back-job),#team:not(.editing):has(#team-result:not([hidden])) :is(.team-header,#team-status),#team:has(#team-result[hidden]) #close-list{display:none!important}
+:root{--paper:#f8f8f7;--ink:#23232a;--green:#a31232;--muted:#5c626d;--line:#e5e3e1}
+body{font-size:16px}
+body[data-view=home]{background:#fff}
+.brand{min-height:76px}
+.brand nav a{font-size:15px}
+body[data-view=home] nav a[href="#start"],body[data-view=work] nav a[href="#desk"],body[data-view=pickup] nav a[href="#campus"]{color:var(--green);text-decoration:underline;text-underline-offset:9px}
+.banner{background:#f0ece9;min-height:400px;margin-bottom:8px;color:var(--ink);border-radius:20px}
+.drawing{width:53%;height:100%;right:0;object-fit:contain;mask-image:linear-gradient(to right,transparent,#000 15%,#000 90%,transparent)}
+.banner-copy{width:55%;padding:40px 0 40px 5%}
+.banner .kicker,.case-name{color:#921831;letter-spacing:.12em;font-size:13px;font-weight:700}
+.banner h1{font-size:clamp(40px,4.25vw,60px);color:var(--ink);line-height:1.16;margin:18px 0}
+.banner em{font-style:normal;color:#99132e}
+.banner .sub{color:#4b4950;font-size:17px}
+.banner .tip{color:#615d5e;font-size:13px}
+.start-actions button,.start-actions .upload{border:1px solid #d6ccc7;background:#fff;color:#302c2c;padding:13px 22px;font-size:16px}
+.start-actions .upload{color:white;background:var(--green);border-color:var(--green)}
+.quick-start,.path{display:flex;align-items:center;gap:6px;color:#565860;font-size:14px}
+.quick-start{justify-content:flex-end;padding-right:5px}
+.quick-start button{font-size:14px;padding:5px}
+.path{padding:19px 0;gap:22px}
+.path a,.team-pickup a{text-decoration:none;font-weight:700}
+#back-job{margin-left:auto}
+.block-title h2{font-size:24px}
+.place{padding:23px 25px 14px;background:#fff;box-shadow:0 6px 22px #30211507;border-color:#e2dfdc}
+.place p,.place-bottom,.place-title span,.brand .school-tag,.link-strip,#campus-clock{font-size:14px}
+.place-title h3{font-size:21px}
+.place-bottom button{font-size:14px}
+.place .counts b{font-size:30px}
+.link-strip{margin:12px 0}
+.mode-strip{margin:0 0 12px;background:white}
+#team:not(.editing):has(#team-result:not([hidden])){row-gap:0}
+body:has(#team:not([hidden]):not(.editing) #team-result:not([hidden])) #desk{display:none}
+.panel{box-shadow:0 6px 24px #30211504;border-color:#e6e2df}
+.panel :is(small,.micro),.team-agent .chat-shortcuts button,.panel .chat-log article{font-size:14px}
+.panel label{font-size:15px}
+.panel :is(input,select,textarea){font-family:inherit}
+.panel :is(.file,.brief-pane,.empty,.progress-reading,.recommend),#team-replacement,#team-draft:not(:empty),.panel .chat-log article:not(.mine){background:#f8f7f6;border-color:#e5dfd9}
+#team-result h2{font-size:clamp(23px,2.35vw,32px);margin:8px 0 20px;line-height:1.36}
+.case-name{letter-spacing:.05em}.case-desc{font-size:15px;color:#58555b;margin:-9px 0 16px}
+.plan-metrics div{background:#f6f5f4;padding:14px}
+.plan-metrics strong{font:700 24px/1.45 Arial,"Microsoft YaHei",sans-serif;margin-top:4px}
+#team-result .lead{padding:0;background:white;border:0;margin:19px 0;font-size:17px}
+.lead strong,.lead span{display:block}
+.lead span{color:#535763;font-size:15px}
+.team-pickup{padding:16px;display:block;font-size:15px;margin:16px 0}
+.team-pickup p{margin:0 0 8px}
+.team-pickup p strong{font-size:17px}
+.more-plan{padding:12px 0;border-block:1px solid var(--line);margin:16px 0}
+.more-plan summary{color:#434751;cursor:pointer}
+#team-chat .section-head h3{font-size:21px}
+.team-agent .chat-shortcuts button{padding:7px 11px;border-radius:25px}
+.team-agent textarea{min-height:102px;line-height:1.6;font-size:16px}
+#team-text{margin-top:12px}
+#team-log:empty,#single-log:empty{display:none}
+#team-chat:has(#team-replacement:not([hidden])) :is(.chat-shortcuts,#team-text,#team-text+.team-actions,#team-hint){display:none}
+.panel .chat-log:not(:empty){max-height:270px}
+#team-chat:has(#team-draft:not(:empty)) .chat-shortcuts{display:none}
+#team-draft:not(:empty){padding:16px}
+#job>.fields{margin:18px 0 4px}
+#job .brief-pane{margin-top:18px}
+#desk .mode-buttons{gap:7px}
+#desk button{font-size:14px}
+#team-result>.team-actions button{font-size:14px}
+@media(max-width:1050px){
+.banner{min-height:310px}.banner-copy{padding:26px;width:59%}.drawing{width:46%}.banner .sub{font-size:15px}
+.plan-metrics strong{font-size:19px}.brand nav{gap:14px}.brand .connection{display:none}
+}
+@media(max-width:760px){
+.brand{min-height:65px}.brand nav{gap:15px}.brand nav a{font-size:13px}.brand .school-tag{display:none}
+.banner{display:flex;flex-direction:column;padding:0;align-items:stretch}
+.banner-copy{padding:20px 18px 0;width:auto}
+.banner h1{font-size:clamp(31px,8.9vw,46px);margin:10px 0 14px}
+.banner .kicker,.banner .tip{font-size:12px}.banner .sub{max-width:none;font-size:14px}
+.drawing{position:static;opacity:1;width:100%;height:clamp(170px,53vw,235px);margin:10px 0 16px;mask-image:linear-gradient(to right,transparent,#000 20%,#000 80%,transparent)}
+.start-actions{margin:15px 0 9px;gap:7px}.start-actions button,.start-actions .upload{font-size:14px;padding:11px 12px;justify-content:center;flex:1 1 auto}
+.quick-start{margin-bottom:17px}
+.block-title h2{font-size:20px}.place{padding:18px}
+.place p,.place-bottom,#campus-clock,.link-strip,.case-name{font-size:13px}
+.plan-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+.plan-metrics div{padding:9px 13px}
+.path{gap:10px;font-size:13px}.panel label{font-size:14px}
+.team-pickup p strong{font-size:16px}
+#team-result .team-actions button{padding:9px}
+#team:not(.editing):has(#team-result:not([hidden])){row-gap:16px}
+}

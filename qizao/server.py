@@ -273,7 +273,9 @@ class Handler(BaseHTTPRequestHandler):
         resources = {"/":("index.html","text/html"),"/style.css":("style.css","text/css"),
                      "/app.js":("app.js","text/javascript"),"/studio.js":("studio.js","text/javascript"),
                      "/studio.css":("studio.css","text/css"),"/drawing.svg":("drawing.svg","image/svg+xml")}
-        if self.path == "/team.js":
+        if self.path == "/hero.webp":
+            self.send_bytes((STATIC/"hero.webp").read_bytes(),"image/webp")
+        elif self.path == "/team.js":
             self.send_bytes((STATIC/"team.js").read_bytes(),"text/javascript; charset=utf-8")
         elif self.path in resources:
             filename,kind = resources[self.path]

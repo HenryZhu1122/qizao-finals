@@ -14,6 +14,7 @@ const path = require("node:path");
       return (await response).json();
     }
     await page.goto(process.argv[2] || "http://127.0.0.1:8796/");
+    await page.click('nav a[href="#desk"]');
     await use("mesh-check").locator(".mesh-size").waitFor();
     await use("file").setInputFiles(file(9));
     await use("minutes").fill("360");

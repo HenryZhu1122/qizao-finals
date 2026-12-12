@@ -21,7 +21,7 @@ const path=require("node:path");
     const synced=()=>p.waitForFunction(()=>!syncingSchool&&schoolPlan&&schoolFields().ready_after?.["全量"]>0);
     await p.goto(process.argv[2]||"http://127.0.0.1:8796");
     await p.waitForSelector("#locations .place");
-    await p.waitForSelector(".mesh-size");
+    await p.waitForSelector(".mesh-size",{state:"attached"});
     await open("#upload-all",["frame-opening-9mm"]);
     await p.waitForFunction(()=>checkedModel&&document.querySelector('#file').files.length&&document.querySelector("#mesh-check").textContent.includes("28"));
     assert.equal(await p.inputValue("#quantity"),"1");
@@ -32,12 +32,15 @@ const path=require("node:path");
     await request("#run","plan");await synced();
     const ready=await p.evaluate(()=>[schoolFields().ready_after["全量"],current.routes.find(x=>x.id===selected).upper_minutes]);
     assert.equal(ready[0],ready[1]);
+    await p.click(".wordmark");
     await open("#upload-all",["spacer","frame-opening-11mm"]);
     await p.waitForSelector("#team-name-2");
     assert.equal(await p.inputValue("#team-name-1"),"spacer");
+    await p.click(".wordmark");
     await request("#team-demo","team");await synced();
     assert.equal(await p.evaluate(()=>teamPlan.best.finish),217);
     assert.ok(await p.evaluate(()=>schoolPlan.sites.some(s=>s.matches_color&&s.windows.length===2)));
+    await p.getByText("修改清单和排队时间",{exact:true}).click();
     await p.uncheck("#team-off_b");await p.fill("#team-wait_b","120");
     await request("#team-run","team");await synced();
     if(process.argv.includes("--model")){
@@ -55,12 +58,15 @@ const path=require("node:path");
       assert.equal(answer.check_pickup,true);
       assert.match(answer.answer,/已考虑闭馆|核实取件时段/);
     }else{
+      await p.getByText("修改清单和排队时间",{exact:true}).click();
       await p.check("#team-one_trip");await request("#team-run","team");await synced();
     }
     assert.deepEqual(await p.evaluate(()=>[teamPlan.best.kit,teamPlan.best.finish,schoolPlan.checkpoints.length]),[176,236,1]);
     await p.setViewportSize({width:390,height:844});
+    await p.getByText("修改清单和排队时间",{exact:true}).click();
     await p.fill("#team-minutes","4800");
     await request("#team-run","team");await synced();
+    await p.click(".team-pickup a");
     const cal=p.getByText("导出取件日历").first();
     if(await cal.count()){
       const [file]=await Promise.all([p.waitForEvent("download"),cal.click()]);

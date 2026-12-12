@@ -15,6 +15,7 @@ function routeFiles(files){
     $("drop-note").textContent="请选择 1–5 份 STL，每份不超过 2 MiB，合计不超过 2.9 MiB。";
     return;
   }
+  openView("work");
   const multi=files.length>1;
   const target=$(multi?"team-files":"file");
   if(multi) target.dataset.mode="replace";
@@ -67,6 +68,7 @@ function paintCampus(snapshot,earlier){
     const row=make("div","","place-bottom");
     const action=make("button","查取件时间 →","quiet");
     action.onclick=()=>{
+      openView("pickup");
       if(!$("campus-options").children.length)syncSchool();
       $("campus-live-title").scrollIntoView({block:"start"});
       const match=[...document.querySelectorAll(".live-site")].find(s=>s.querySelector("h3").textContent===site.name);
@@ -175,3 +177,35 @@ function appendPickupActions(card,plan,site){
   }
   if(actions.childNodes.length)card.append(actions);
 }
+
+function openView(v){
+  document.body.dataset.view=v;
+  $("view-title").textContent=v==="pickup"?"校园取件":"当前任务";
+  window.scrollTo(0,0);
+}
+document.addEventListener("click",e=>{
+  const a=e.target.closest("a,button");
+  if(!a)return;
+  const ref=a.getAttribute("href");
+  if(["#start","#desk","#campus","#campus-live-title"].includes(ref)){
+    e.preventDefault();
+    openView(ref==="#start"?"home":ref==="#desk"?"work":"pickup");
+    if(ref==="#campus-live-title")document.querySelector(".campus-live").scrollIntoView();
+  }
+  if(["team-demo","try-fit","use-own","resume-team"].includes(a.id))openView("work");
+},true);
+$("start").prepend(document.querySelector(".path"));
+const shortcuts=make("div","","quick-start");
+const fitShortcut=make("button","试试首件换版 →","quiet");
+fitShortcut.onclick=()=>$("try-fit").click();
+shortcuts.append(make("span","首件装不上？"),fitShortcut);
+$("drop").after(shortcuts);
+const backToPlan=make("button","收起清单","quiet");
+backToPlan.type="button";
+backToPlan.id="close-list";
+backToPlan.onclick=()=>$("team").classList.remove("editing");
+$("team-back").before(backToPlan);
+const job=$("job");
+job.querySelector(".brief-pane").before(job.querySelector(".fields"),job.querySelector("[data-due]"));
+$("run").before(job.querySelector(".adjust"));
+job.append(job.querySelector(".brief-pane"));

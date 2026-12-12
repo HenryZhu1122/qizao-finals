@@ -134,19 +134,24 @@ async function calculate(){
 function showTeam(plan){
   const {best,baseline,fastest,minutes,budget,work,pickup}=plan;
   const out=teamField("result"), name=i=>parts[i-1].name;
+  $("team").classList.remove("editing");
   out.hidden=false;
   out.replaceChildren();
   const inTime=best.on_time&&best.affordable;
   const head=make("h2",!inTime?"当前方案超出限制":plan.ready_now?"必需件已拿齐，现在就能开工":
     "样机排程 · "+(plan.one_trip?"一次取齐":"可分批取"));
-  out.append(head);
+  const gain=baseline.finish-best.finish;
+  head.textContent=!best.affordable?"预算不足，还差 ¥"+decimal(best.cost-budget):
+    (gain>0?"比清单顺序早 "+gain+" 分钟完工":(plan.one_trip?"一次取齐":"按当前条件")+"，"+(best.on_time?"可按时完成":"晚 "+(best.finish-minutes)+" 分钟"));
+  out.append(make("div",(demoTeam?"交龙校内赛案例":"多零件任务")+"　/　"+parts.length+" 种零件　·　限时 "+minutes+" 分钟　·　样机估算","case-name"),head);
   const stats=make("div","","plan-metrics");
-  for(const [title,val] of [["装配开工",best.kit+" 分"],["全部取齐",best.full+" 分"],["随取随装完成",best.finish+" 分"],["估算费用","¥"+decimal(best.cost)]]){
+  for(const [title,val] of [["装配开工",best.kit+" 分"],["全部取齐",best.full+" 分"],["全队完工",best.finish+" 分"],["估算费用","¥"+decimal(best.cost)]]){
     const tile=make("div");tile.append(make("small",title),make("strong",val));stats.append(tile);
   }
+  if(demoTeam)out.append(make("p","验车前要拿齐全部零件。先拿到定位框和垫块，就能开始 "+work+" 分钟的装配。","case-desc"));
   out.append(stats);
   const clockAt=n=>campusClock.format(new Date(Date.parse(plan.generated_at)+n*60000)).slice(0,-3);
-  out.append(make("p","假设打完即可取件　"+clockAt(best.kit)+" 开工　·　"+clockAt(best.full)+" 取齐　·　"+clockAt(best.finish)+" 完成","micro"));
+  const clockLine=make("p","假设打完即可取件　"+clockAt(best.kit)+" 开工　·　"+clockAt(best.full)+" 取齐　·　"+clockAt(best.finish)+" 完成","micro");
   const compare=(v,subject)=>subject+(v===0?"不变":(v>0?"提前 ":"推迟 ")+Math.abs(v)+" 分钟");
   const lead=make("p","","lead");
   const summary=[];
@@ -162,7 +167,17 @@ function showTeam(plan){
     if(best.full>best.kit && work) summary.push("装配和等余件可重叠 "+Math.min(work,best.full-best.kit)+" 分钟。");
   }else summary.push("不用再下打印单。");
   if(inTime) summary.push("不计闭馆等待，余 "+(minutes-best.finish)+" 分钟。");
-  lead.textContent=summary.join(" ");out.append(lead);
+  const kit=best.batches.filter(b=>parts[b.part-1].needed);
+  const firstNames=kit.map(b=>name(b.part)+" × "+parts[b.part-1].qty).join("、");
+  const when=plan.ready_now?"必需件已经拿齐，现在就可以装配。":plan.one_trip?"所有零件一起取，第 "+best.kit+" 分钟开始装配。":
+    firstNames?"先取 "+firstNames+"，第 "+best.kit+" 分钟开工。":"按排程取件。";
+  const rest=best.batches.filter(b=>!parts[b.part-1].needed).map(b=>name(b.part)).join("、");
+  lead.append(make("strong",when),make("span",(!plan.one_trip&&best.full>best.kit&&work?"等"+rest+"时可装配 "+Math.min(work,best.full-best.kit)+" 分钟。":"")+
+     "假设打完即可取，"+(best.on_time?"剩余 "+(minutes-best.finish):"超时 "+(best.finish-minutes))+" 分钟。"));
+  out.append(lead);
+  const more=make("details","","more-plan");
+  more.append(make("summary","查看每台机器的打印顺序和方案对比"),clockLine,make("p",summary.join(" ")));
+  out.append(more);
   const routeLines=[];
   const table=make("table","","team-table");
   const header=table.createTHead().insertRow();
@@ -211,7 +226,7 @@ function showTeam(plan){
   sites.id="team-sites";
   const campusPanel=make("div","","team-pickup");
   campusPanel.append(sites,Object.assign(make("a","查看取件安排 →"),{href:"#campus-live-title"}));
-  stats.after(campusPanel);
+  lead.after(campusPanel);
   out.append(make("small",plan.source+"。同种零件同机连续打，换盘 5 分钟。"+(plan.one_trip?"全部打完后取一次":"队友可分批取件")+"，每次路程 "+pickup+" 分钟。学校地点单数与样机等待分开显示。"));
   for(const warning of plan.stats.warnings) out.append(make("p",warning,"error"));
   const details=make("details");
@@ -229,8 +244,11 @@ function showTeam(plan){
   audit.onclick=()=>download(JSON.stringify({parts:list,plan,school:schoolPlan,selected_site:$("campus-site").value||null},null,2),"application/json","起造-多零件排程.json");
   const revise=make("button","问起造或反馈试装","secondary"),change=make("button","改清单和排队时间","quiet");
   revise.onclick=()=>{teamField("text").scrollIntoView({block:"center"});teamField("text").focus({preventScroll:true})};
-  change.onclick=()=>$("team").scrollIntoView({block:"start"});
-  actions.append(revise,change,save,audit,Object.assign(make("a","查学校排队及开放时间"),{href:"#campus-live-title"}));
+  change.onclick=()=>{$("team").classList.add("editing");$("team").scrollIntoView({block:"start"})};
+  while(more.nextSibling) more.append(more.nextSibling);
+  more.append(audit);
+  change.textContent="修改清单和排队时间";
+  actions.append(save,change,revise);
   out.append(actions);
 }
 
@@ -252,8 +270,9 @@ function showTeamSites(planned,invalid){
   });
   const first=earliestSite(planned);
   const heading=campusOutcome(first);
+  target.title=checks.join(" / ");
   target.parentElement.classList.toggle("missed",!!first&&first.impact.margin<0);
-  target.replaceChildren(make("strong",heading),make("span",checks.join("　｜　")+"。以样机工时推演，需与工坊确认。"));
+  target.replaceChildren(make("strong",heading),make("span","按校历与样机工时估算，实际排队时长请向工坊确认。"));
 }
 
 async function demo(){

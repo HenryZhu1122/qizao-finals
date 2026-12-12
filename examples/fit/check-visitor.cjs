@@ -20,6 +20,7 @@ const fs=require("node:fs/promises");
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),step);
     }
     await p.goto(process.argv[2]||"http://127.0.0.1:8796/");
+    await p.click('nav a[href="#desk"]');
     await el("mesh-check").locator(".mesh-size").waitFor();
     await capture("entry");
     const plan=await click("try-fit","plan");
