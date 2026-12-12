@@ -1,0 +1,32 @@
+[
+  {
+    "file": "idler_riser.STL",
+    "url": "https://raw.githubusercontent.com/mikedh/trimesh/main/models/idler_riser.STL",
+    "sha256": "8fb9237ab07cdd50b033ade13d79f14ba9ac68cefb0be07cb993a535a344b733",
+    "bytes": 78684
+  },
+  {
+    "file": "plate_holes.STL",
+    "url": "https://raw.githubusercontent.com/mikedh/trimesh/main/models/plate_holes.STL",
+    "sha256": "318f92206dd20b2cede5b70eb5e686d3627c6b157b91e9ed383314329dcff209",
+    "bytes": 62684
+  },
+  {
+    "file": "torus.STL",
+    "url": "https://raw.githubusercontent.com/mikedh/trimesh/main/models/torus.STL",
+    "sha256": "91441a7f60479bda93c59dd88134da3b4f33d1df71729fe71e1b2ae989974da3",
+    "bytes": 435084
+  },
+  {
+    "file": "missing_triangle.stl",
+    "url": "https://raw.githubusercontent.com/Ghostkeeper/SlicerTestModels/master/broken/missing_triangle.stl",
+    "sha256": "631ec4678225bb198bf7b7bc83bcf48661d7e0057e5281b46b2d323bf40e0d8c",
+    "bytes": 1463
+  },
+  {
+    "file": "multiple_solids.stl",
+    "url": "https://raw.githubusercontent.com/Ghostkeeper/SlicerTestModels/master/stl/multiple_solids.stl",
+    "sha256": "ffef73ff1be8a0d51e903c54e8ec13e6d6b7391adbf13659cbf3c89ca016f637",
+    "bytes": 1351
+  }
+]

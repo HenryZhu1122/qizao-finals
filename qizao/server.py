@@ -20,6 +20,7 @@ from .campus import campus_plan, campus_snapshot
 STATIC = ROOT / "web"
 MAX_BODY = 4 * 1024 * 1024
 JOB_SLOTS = BoundedSemaphore(1)
+INSPECT_SLOTS = BoundedSemaphore(2)
 DEEPSEEK_URL = "https://api.deepseek.com/chat/completions"
 
 
@@ -260,6 +261,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_bytes(json.dumps(obj,ensure_ascii=False).encode("utf-8"),"application/json; charset=utf-8",status)
 
     def do_GET(self):
+        self.path = self.path.partition("?")[0]
         resources = {"/":("index.html","text/html"),"/style.css":("style.css","text/css"),
                      "/app.js":("app.js","text/javascript")}
         if self.path in resources:
@@ -274,6 +276,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json({"error":str(exc)},503)
         elif self.path == "/sample.stl":
             self.send_bytes(demo_stl(),"model/stl")
+        elif self.path in ("/frame-opening-9mm.stl", "/frame-opening-11mm.stl"):
+            self.send_bytes((STATIC / self.path[1:]).read_bytes(),"model/stl")
         elif self.path == "/api/campus":
             try:
                 self.send_json(campus_snapshot())
@@ -291,7 +295,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         self.connection.settimeout(12)
         campus_request = self.path=="/api/campus"
-        acquired = not campus_request and JOB_SLOTS.acquire(blocking=False)
+        slots = INSPECT_SLOTS if self.path=="/api/inspect" else JOB_SLOTS
+        acquired = not campus_request and slots.acquire(timeout=5)
         if not campus_request and not acquired:
             self.send_json({"error":"正在处理另一个任务，请稍后重试。"},429)
             return
@@ -331,7 +336,11 @@ class Handler(BaseHTTPRequestHandler):
                 if type(count) is not int or not 2 <= count <= 16 or type(replace) is not bool:
                     raise ValueError("请确认原任务件数及是否补打首件。")
                 target = count if replace else count-1
-                fields = {**payload,"quantity":target,"progress":{"accepted":0,"spent":payload.get("spent")}}
+                old_progress = payload.get("progress") or {}
+                if not isinstance(old_progress,dict) or old_progress.get("accepted",0):
+                    raise ValueError("有已验收件，请先核实旧版件是否仍适用。")
+                fields = {**payload,"quantity":target,"progress":{"accepted":0,"spent":payload.get("spent"),
+                          "ready_in":old_progress.get("ready_in",{})}}
                 revised = plan(fields,data)
                 revised["revision"] = {"previous_sha256":old,"new_sha256":revised["mesh"]["sha256"],
                     "original_quantity":count,"failed":1,"replace_failed":replace,"new_quantity":target}
@@ -352,7 +361,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({"error":"运行失败。请检查 PrusaSlicer 或模型接口配置。"},503)
         finally:
             if acquired:
-                JOB_SLOTS.release()
+                slots.release()
 
 
 def main():

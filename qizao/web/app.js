@@ -13,6 +13,9 @@ let confirmedUpdate = null;
 let checkedModel = null;
 let checkVersion = 0;
 let slicerReady = false;
+let trialFile = null;
+
+let previewSequence = 0;
 
 function make(tag, value = "", cls = "") {
   const el = document.createElement(tag);
@@ -261,6 +264,7 @@ function syncRun() {
 async function inspectUpload() {
   const version = ++checkVersion;
   const file = $("file").files[0];
+  $("model-name").textContent=file?.name || "内置展示支架";
   const unit = file ? $("unit").value : "mm";
   const outlet = $("mesh-check");
   checkedModel = null;
@@ -277,6 +281,7 @@ async function inspectUpload() {
       make("p",`${mesh.size.map(v=>Number(v.toFixed(3))).join(" × ")} mm · ${mesh.faces.toLocaleString("zh-CN")} 面`,"mesh-size"),
       make("p",fits.length ? `可摆放：${fits.join("、")}` : "超出当前设备的构建空间，请先确认单位或重新选择设备。",fits.length?"micro":"error"));
     if(mesh.faces!==mesh.preview.length) outlet.append(make("small",`预览抽样 ${mesh.preview.length} 面，切片使用完整网格。`));
+    if(mesh.opening) outlet.append(make("p",openingLabel(mesh.opening),"micro"));
     if(file && mesh.unit_alternatives.length){
       outlet.append(make("p","按毫米解释时，模型最大尺寸不足 5 mm。请核对 CAD 导出单位，也可保留毫米。","micro"));
       const units=make("div","","button-row");
@@ -491,6 +496,15 @@ function routesTable(plan, previous){
   return section;
 }
 
+function fitNote(route,minutes){
+  const first=route.tracks[0].batches[0], diff=route.fit_comparison;
+  const text="首盘只打 1 件，预计第 "+first.earliest_end+"–"+first.latest_end+" 分钟完成。预留 "+minutes+" 分钟试装，人工确认通过后再开余盘。";
+  if(!diff) return text;
+  return text+" 同机直接排满首盘会打 "+diff.bulk_first+" 件。试装前少打 "+diff.held_back+" 件，全量上界"+
+    (diff.extra_minutes>=0?"增加 ":"缩短 ")+Math.abs(diff.extra_minutes)+" 分钟，费用"+
+    (diff.extra_cost>=0?"增加":"减少")+" ¥"+decimal(Math.abs(diff.extra_cost))+"。";
+}
+
 function render(plan, previous) {
   const outlet = $("result");
   const rec = plan.routes.find(x=>x.id===plan.recommended);
@@ -502,6 +516,7 @@ function render(plan, previous) {
     : rec
     ? `覆盖设定的排队上界。全量期限余量 ${plan.input.minutes-rec.upper_minutes} 分钟，预算余量 ¥${decimal(plan.input.budget-rec.cost)}。`
     : "查看需要延长的期限或增加的预算，确认后可以复算。"));
+  if(active && plan.input.fit_minutes) result.append(make("p",fitNote(active,plan.input.fit_minutes)));
   if(rec && plan.input.milestone){
     const base = plan.candidates.find(r=>r.id===rec.id.split("-early-")[0]);
     if(base && base.id!==rec.id && base.first_upper>rec.first_upper){
@@ -516,6 +531,12 @@ function render(plan, previous) {
   const extras = [];
   const progress = plan.input.progress;
   const progressNotes = [];
+  if(plan.revision) {
+    progressNotes.push(make("p",plan.agent.model==="手动确认"?"手动换版":
+      plan.agent.model+" 选择了换版重排 · "+plan.revision.previous_sha256.slice(0,8)+" → "+plan.mesh.sha256.slice(0,8),"result-meta"));
+    progressNotes.push(make("p",plan.revision.summary,"progress-reading"));
+    progressNotes.push(make("p",plan.revision.comparison,"change"));
+  }
   if(progress) {
     const first = plan.input.requested_milestone;
     let text = `已验收 ${progress.accepted} / ${plan.input.quantity} 件 · 本次重排 ${progress.remaining} 件 · 已花 ¥${decimal(progress.spent)}`;
@@ -567,6 +588,7 @@ function render(plan, previous) {
   }
   const trace = make("details","","audit");
   trace.append(make("summary","查看工具运行记录"));
+  if(plan.agent) trace.append(make("p",plan.agent.model+" · "+plan.agent.tool,"micro"));
   if(plan.agent?.tool==="update_progress")
     trace.append(make("p",`模型 ${plan.agent.model} 整理进度，用户确认后运行重排。`,"micro"));
   trace.append(make("p",`本次实际切片 ${plan.evaluation.fresh_slices} 次，复用 ${plan.evaluation.reused_slices} 个已测盘型。`,"micro"));
@@ -588,7 +610,8 @@ function render(plan, previous) {
 function formInputs(){
   return {
     quantity:$("quantity").valueAsNumber,budget:$("budget").valueAsNumber,minutes:$("minutes").valueAsNumber,
-    parallel:$("parallel").checked,unit:$("file").files.length ? $("unit").value : "mm",
+    fit_minutes:$("fit").checked?$("hold").valueAsNumber:0,
+    parallel:!$("fit").checked && $("parallel").checked,unit:$("file").files.length ? $("unit").value : "mm",
     progress:$("recovery").checked ? {
       accepted:$("accepted").valueAsNumber,spent:$("spent").valueAsNumber,
       ready_in:{small:$("ready-a").valueAsNumber,large:$("ready-b").valueAsNumber}
@@ -605,6 +628,17 @@ function inputsChanged(){
 }
 
 function syncMilestone(){
+  const total=$("quantity").valueAsNumber;
+  const remaining=total-($("recovery").checked?$("accepted").valueAsNumber:0);
+  if(total===1) $("milestone").checked=false;
+  if(remaining<2) $("fit").checked=false;
+  $("milestone").disabled=busy||total===1;
+  $("fit").disabled=busy||remaining<2;
+  $("hold-label").hidden=!$("fit").checked;
+  $("hold").disabled=busy||!$("fit").checked;
+  $("parallel").disabled=busy||$("fit").checked;
+  $("first-pieces").max=String(Math.max(1,(total||16)-1));
+  if(total>=2 && $("first-pieces").valueAsNumber>=total) $("first-pieces").value=total-1;
   $("first-fields").hidden=!$("milestone").checked;
   $("first-pieces").disabled=busy||!$("milestone").checked;
   const firstComplete=$("recovery").checked && $("accepted").valueAsNumber >= $("first-pieces").valueAsNumber;
@@ -621,15 +655,16 @@ function status(text,error=false) {
 
 function setBusy(value) {
   busy=value;
+  $("try-fit").disabled=$("use-own").disabled=$("trial-next").disabled=$("trial-pass").disabled=value;
   for(const control of document.querySelectorAll("#job input,#job button,#job textarea,#job select")) control.disabled=value;
   syncMilestone();
   syncRun();
-  $("export").disabled=value || !current;
-  $("handoff").disabled=value || !current;
+  $("export").disabled=$("handoff").disabled=value || !current || inputsChanged();
 }
 
 $("job").addEventListener("input",()=>{
   syncMilestone();
+  $("export").disabled=$("handoff").disabled=busy || !current || inputsChanged();
   if (current && !busy) status(inputsChanged()?"输入已修改，下方仍显示上一次结果。":"");
   if (schoolPlan && schoolTaskKey!==JSON.stringify(schoolFields())) {
     schoolPlan=null;
@@ -639,6 +674,7 @@ $("job").addEventListener("input",()=>{
   }
 });
 $("file").addEventListener("change",()=>{
+  clearTrial();
   const f = $("file").files[0];
   $("file-name").textContent = f ? `自选模型 · ${f.name}` : "当前使用内置展示支架";
   inspectUpload();
@@ -646,17 +682,33 @@ $("file").addEventListener("change",()=>{
 $("unit").addEventListener("change",inspectUpload);
 
 function acceptPlan(plan, fields, file){
+  $("tab-width").disabled=false;
   $("revision").hidden=true;
+  revisionContext=null;
   if (current && !plan.revision && (current.mesh.sha256 !== plan.mesh.sha256 || current.mesh.unit !== plan.mesh.unit)) history=[];
   selected=plan.recommended || plan.agent?.suggested_id || plan.tradeoffs[0]?.id || plan.routes[0]?.id || null;
   render(plan,current);
   current=plan;
+  $("manual-fit").hidden=plan.input.quantity<2 || Boolean(plan.input.progress?.accepted);
   lastInputs=JSON.stringify(fields);
   lastFile=file || null;
   history.push({input:plan.input,mesh:plan.mesh,revision:plan.revision,recommended:plan.recommended,generated_at:plan.generated_at,agent:plan.agent});
   workflow(3,`切片 ${plan.evaluation.fresh_slices} 次 · 复用 ${plan.evaluation.reused_slices}`);
   status("");
   if(schoolTaskKey!==JSON.stringify(schoolFields())) syncSchool();
+  const gated=plan.input.fit_minutes && !plan.input.progress?.accepted && plan.recommended;
+  $("trial").hidden=!gated;
+  if(gated){
+    $("trial-title").textContent="先试 1 件，再打 "+(plan.input.quantity-1)+" 件";
+    const strip=$("plate-strip");
+    strip.replaceChildren(make("span","1","tested"),make("b","试装 →"));
+    for(let n=2;n<=plan.input.quantity;n++) strip.append(make("span",String(n)));
+    $("gauge").hidden=!plan.mesh.opening;
+    updateGauge();
+    $("trial-note").textContent=openingLabel(plan.mesh.opening)+" "+fitNote(plan.routes.find(r=>r.id===plan.recommended),plan.input.fit_minutes);
+    $("trial-next").hidden=$("trial-pass").hidden=false;
+    $("trial").scrollIntoView({block:"start"});
+  } else if(window.innerWidth<851) $("comparison").scrollIntoView({block:"start"});
 }
 
 $("job").addEventListener("submit",async event=>{
@@ -686,6 +738,7 @@ $("disrupt").addEventListener("click",()=>{
 });
 $("recovery-demo").addEventListener("click",async()=>{
   if(busy) return;
+  clearTrial();
   HTMLFormElement.prototype.reset.call($("job"));
   $("file-name").textContent="当前使用内置展示支架";
   $("recovery").checked=true;
@@ -701,6 +754,7 @@ $("delay-demo").addEventListener("click",()=>{
   $("job").requestSubmit();
 });
 $("reset").addEventListener("click",async ()=>{
+  clearTrial();
   HTMLFormElement.prototype.reset.call($("job"));
   $("campus-site").value="";
   syncMilestone();
@@ -731,6 +785,7 @@ $("handoff").addEventListener("click",()=>{
     "",route?`所选路线  ${route.name}（${labels[route.outcome]}）`:current.completed?"全部件数已验收":"当前未选出可核对路线"
   ];
   if(route){
+    if(input.fit_minutes) rows.push(fitNote(route,input.fit_minutes));
     rows.push(`预计全量  ${route.lower_minutes}–${route.upper_minutes} 分钟  估算费用 ¥${decimal(route.cost)}`);
     if(input.milestone) rows.push(`预计首批  ${route.first_lower}–${route.first_upper} 分钟`);
     rows.push(...route.reasons);
@@ -741,6 +796,8 @@ $("handoff").addEventListener("click",()=>{
       track.batches.forEach((batch,i)=>rows.push(`第 ${i+1} 盘  ${batch.pieces} 件  排队上界下第 ${batch.latest_end} 分钟完成`));
     }
   }
+  if(current.revision) rows.push(current.revision.summary,current.revision.comparison);
+  else if(input.fit_minutes && mesh.opening) rows.push(openingLabel(mesh.opening),clearance(mesh.opening));
   if(input.progress){
     rows.push("",`已验收 ${input.progress.accepted} 件，剩 ${input.progress.remaining} 件，已花费 ¥${decimal(input.progress.spent)}`);
     if(input.requested_milestone && !input.milestone) rows.push("首批件数已齐。");
@@ -871,10 +928,11 @@ $("ask-agent").addEventListener("click",async()=>{
       const proposal=result.school_suggestion;
       const matched=schoolPlan && result.school_snapshot_at===schoolPlan.snapshot_at &&
         schoolPlan.sites.some(site=>site.name===proposal?.site && JSON.stringify(site.option)===JSON.stringify(proposal.changes));
-      const text=matched ? `可核对页面上方 ${proposal.site} 的调整方案，是否应用由你确认。`
-        : schoolPlan ? "已按学校数据完成选点比较，请查看页面上方。"
-        : result.school_error || "请在页面上方核对学校数据和任务条件。";
+      const text=matched ? `可核对页面下方 ${proposal.site} 的调整方案，是否应用由你确认。`
+        : schoolPlan ? "已按学校数据完成选点比较，请查看页面下方。"
+        : result.school_error || "请在页面下方核对学校数据和任务条件。";
       feedback.replaceChildren(prefix+text+" ",
+        Object.assign(make("a","查看选点结果 "),{href:"#campus-live-title"}),
         Object.assign(make("a","打开交大 3D 打印服务"),{href:"https://make.sjtu.edu.cn/thdprint/upload",target:"_blank",rel:"noopener"}));
     } else {
       feedback.textContent=prefix+"请说明要检查 STL、比较交付方案，还是查看学校 3D 打印服务。";
@@ -903,6 +961,8 @@ fetch("/api/status").then(async r=>{
   $("resource-a").textContent=resource_names.small+" 暂停接单";
   $("resource-b").textContent=resource_names.large+" 暂停接单";
   $("job").inert=false;
+  $("try-fit").disabled=!slicer_ready;
+  $("use-own").disabled=false;
   inspectUpload();
 }).catch(error=>{
   $("connection").textContent="服务未就绪";
@@ -936,16 +996,23 @@ function openRevision(result, question, feedback) {
     return;
   }
   revisionContext = {previous:current, model:result.model, question};
+  $("tab-width").disabled=true;
+  $("trial").hidden=true;
   feedback.textContent = "收到试装反馈。请先与工坊确认余盘未开打，再上传修正后的文件。";
-  $("revision-summary").textContent = "旧版尺寸 " + current.mesh.size.join(" × ") + " mm。失败的首件不计入合格件。";
+  $("revision-summary").textContent = (result.model==="手动确认"?"手动换版":result.model+" 已选择换版重排")+
+    "。旧版尺寸 " + current.mesh.size.join(" × ") + " mm。失败的首件不计入合格件。";
   $("revision-count").replaceChildren(new Option("只打原单余下 " + (total-1) + " 件","remaining"),
     new Option("补回失败首件，共打 " + total + " 件","replace"));
   for (const id of ["revision-file","revision-first","revision-minutes","revision-spent"]) $(id).value="";
   $("revision-unit").value=current.mesh.unit;
   $("revision-confirm").checked=false;
+  $("retest").checked=false;
   $("revision-first-label").hidden=!current.input.milestone;
   $("revision-status").textContent="";
+  $("fit-preview").textContent="";
+  $("try-new").hidden=!trialFile || trialFile!==lastFile;
   $("revision").hidden=false;
+  $("revision").scrollIntoView({block:"start"});
 }
 
 $("revision-run").addEventListener("click",async()=>{
@@ -968,30 +1035,182 @@ $("revision-run").addEventListener("click",async()=>{
     setBusy(true);
     message.textContent="正在用修正后的几何重新切片、比较设备与预算…";
     const stl=await toBase64(file);
-    const plan=await post("/api/revision",{...fields,original_quantity:fields.quantity,
-      previous_sha256:previous.mesh.sha256,replace_failed:replace,spent,minutes,milestone,stl,unit});
+    const fit_minutes=$("retest").checked ? $("hold").valueAsNumber : 0;
+    const plan=await post("/api/revision",{...fields,fit_minutes,parallel:!fit_minutes && $("parallel").checked,original_quantity:fields.quantity,
+      previous_sha256:previous.mesh.sha256,previous_geometry:previous.mesh.geometry_sha256,
+      replace_failed:replace,spent,minutes,milestone,stl,unit});
     const transfer=new DataTransfer();
     transfer.items.add(file);
     $("file").files=transfer.files;
     $("file-name").textContent="修订模型 · "+file.name;
     $("unit").value=unit;
     $("quantity").value=target;
+    $("fit").checked=Boolean(fit_minutes);
     $("minutes").value=minutes;
     $("recovery").checked=true;
     $("accepted").value=0;
     $("spent").value=spent;
-    $("ready-a").value=$("ready-b").value=0;
+    $("ready-a").value=plan.input.progress.ready_in.small ?? 0;
+    $("ready-b").value=plan.input.progress.ready_in.large ?? 0;
     $("milestone").checked=Boolean(milestone);
     if (milestone) $("first-minutes").value=due;
     await inspectUpload();
     plan.agent={tool:"revise_fit",model,question};
-    acceptPlan(plan,formInputs(),file);
     const summary="原版首件试装失败，已花 ¥"+spent+"。新版 "+plan.mesh.size.join(" × ")+" mm，已重新规划 "+target+" 件。";
+    plan.revision.summary=summary;
+    plan.revision.comparison=compareOpenings(previous.mesh,plan.mesh);
+    clearTrial();
+    acceptPlan(plan,formInputs(),file);
+    $("assist-status").hidden=false;
     $("assist-status").textContent=summary;
-    $("result").prepend(make("p",summary,"progress-reading"));
+    $("comparison").scrollIntoView({block:"start"});
   } catch(error) {
     message.textContent=error.message;
   } finally {
     setBusy(false);
   }
+});
+
+function openingLabel(opening){
+  return opening ? "中心 X 向净宽最小采样值 " + opening.min_mm + " mm。" : "未识别稳定的中心开口。";
+}
+
+function clearance(opening){
+  const width=$("tab-width").valueAsNumber;
+  if(!opening || !current?.input.fit_minutes || !(width>0 && width<=1000)) return "";
+  const gap=Number((opening.min_mm-width).toFixed(4));
+  return "插片 "+width+" mm，"+(gap===0?"名义间隙为零":gap<0?"开口小了 "+Math.abs(gap)+" mm":"名义总间隙 "+gap+" mm")+"。";
+}
+function updateGauge(){
+  const opening=current?.mesh.opening;
+  $("gap-report").textContent=clearance(opening)||"按插片宽度检查名义间隙";
+}
+$("tab-width").addEventListener("input",updateGauge);
+
+function compareOpenings(before,after){
+  if(!before.opening || !after.opening)
+    return "中心开口无法可靠比较，请在 CAD 中复核配合尺寸。";
+  const oldWidth=before.opening.min_mm, newWidth=after.opening.min_mm;
+  const delta=Number((newWidth-oldWidth).toFixed(4));
+  const change=delta===0 ? "采样值一致" : (delta>0 ? "加宽 " : "缩窄 ")+Math.abs(delta)+" mm";
+  return "中心净宽 "+oldWidth+" → "+newWidth+" mm，"+change+
+    "。"+clearance(after.opening)+"沿 X 方向在模型中线、25% / 50% / 75% 高度取最小值。需核对两版朝向及打印公差。";
+}
+
+function clearTrial(){
+  $("tab-width").disabled=false;
+  $("tab-width").value="";
+  trialFile=null;
+  revisionContext=null;
+  previewSequence++;
+  $("trial").hidden=true;
+  $("revision").hidden=true;
+  $("assist-status").hidden=true;
+}
+
+async function loadFrame(width,input){
+  const name="frame-opening-"+width+"mm.stl";
+  const response=await fetch("/"+name);
+  if(!response.ok) throw Error("试装文件暂时无法读取，请重试。");
+  const transfer=new DataTransfer();
+  transfer.items.add(new File([await response.blob()],name,{type:"model/stl"}));
+  input.files=transfer.files;
+  return input.files[0];
+}
+
+$("use-own").addEventListener("click",()=>{
+  $("file").scrollIntoView({block:"center"});
+  $("file").click();
+});
+
+$("try-fit").addEventListener("click",async()=>{
+  if(busy) return;
+  clearTrial();
+  $("trial").hidden=false;
+  $("trial-title").textContent="正在为 6 个试装框计算排盘";
+  $("plate-strip").replaceChildren();
+  $("gauge").hidden=$("trial-pass").hidden=true;
+  $("tab-width").value=10;
+  $("trial-note").textContent="正在读取 STL 并调用切片器…";
+  $("trial-next").hidden=true;
+  setBusy(true);
+  try {
+    HTMLFormElement.prototype.reset.call($("job"));
+    trialFile=await loadFrame(9,$("file"));
+    $("file-name").textContent="试装框 · "+trialFile.name;
+    $("minutes").value=360;
+    $("fit").checked=true;
+    $("parallel").checked=false;
+    $("first-pieces").value=1;
+    if(!await inspectUpload()) throw Error("请在制作条件中核对模型预检信息。");
+    const fields=formInputs();
+    const plan=await post("/api/plan",{...fields,stl:checkedModel.stl});
+    acceptPlan(plan,fields,trialFile);
+  } catch(error) {
+    $("trial-title").textContent="试装框暂时无法排盘";
+    $("trial-note").textContent=error.message;
+  } finally { setBusy(false); }
+});
+
+$("manual-fit").addEventListener("click",()=>{
+  $("assist-status").hidden=false;
+  openRevision({model:"手动确认",previous_sha256:current.mesh.sha256},"首件试装失败",$("assist-status"));
+});
+$("trial-pass").addEventListener("click",()=>{
+  if(inputsChanged()){
+    $("trial-note").textContent="任务条件已变化，请先重新规划。";
+    return;
+  }
+  clearTrial();
+  $("recovery").checked=true;
+  $("accepted").value=1;
+  $("fit").checked=false;
+  $("spent").value=$("minutes").value="";
+  syncMilestone();
+  $("minutes").dispatchEvent(new Event("input",{bubbles:true}));
+  status("已填入验收 1 件。请填写累计花费、剩余时间，再运行切片。");
+  $("minutes").focus();
+});
+$("trial-next").addEventListener("click",()=>{
+  if(inputsChanged()) {
+    $("trial-note").textContent="条件有变化，请先用当前条件重新运行切片。";
+    return;
+  }
+  if($("brief-controls").hidden){
+    openRevision({model:"手动确认",previous_sha256:current.mesh.sha256},"首件试装失败",$("assist-status"));
+    return;
+  }
+  $("brief").value=clearance(current.mesh.opening) ? "第一件试装时，"+$("tab-width").value+" mm 的插片塞不进开口。余件未开打，我要换新版 STL 重新排。" :
+    "首件试装尺寸不合，余件未开打。请让我上传新版 STL 重排。";
+  $("brief").scrollIntoView({block:"center"});
+  $("ask-agent").click();
+});
+
+async function previewRevision(){
+  const seq=++previewSequence;
+  const input=$("revision-file").files[0], label=$("fit-preview");
+  label.textContent="";
+  if(!input || !revisionContext) return;
+  const previous=revisionContext.previous.mesh;
+  try{
+    const mesh=await post("/api/inspect",{stl:await toBase64(input),unit:$("revision-unit").value});
+    if(seq===previewSequence) label.textContent=compareOpenings(previous,mesh);
+  }catch(error){
+    if(seq===previewSequence) label.textContent=error.message;
+  }
+}
+$("revision-file").addEventListener("change",previewRevision);
+$("revision-unit").addEventListener("change",previewRevision);
+$("try-new").addEventListener("click",async()=>{
+  setBusy(true);
+  try{
+    await loadFrame(11,$("revision-file"));
+    $("revision-unit").value="mm";
+    $("revision-spent").value=4;
+    $("revision-minutes").value=280;
+    $("revision-first").value="";
+    $("revision-status").textContent="示例已花 4 元，还剩 280 分钟。请确认余盘状态，再运行新版。";
+    await previewRevision();
+  }catch(error){ $("revision-status").textContent=error.message; }
+  finally{setBusy(false);}
 });

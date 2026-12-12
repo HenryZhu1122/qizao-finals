@@ -6,6 +6,12 @@
 
 **队友从这里开始**：[决赛评分与工作计划](docs/finals.md) · [工坊调研与对照试验](docs/pilot.md) · [给队友 AI 的评审任务](docs/review.md)
 
+## 无需准备文件的试装体验
+
+打开网页，点“用试装框开始”。服务会读取实际 STL、测量中心开口，再比较同一台设备满盘加工与先试一件的工期。改动插片宽度也可以检查间隙。点击“向智能体反馈试装失败”，待模型选中换版工具后，载入 11 mm 新版或选择自己的文件。确认余盘状态并重排。若试装成功，点“试装通过，登记首件”，填入已花费用和剩余时间后计算余件。
+
+上传自己的文件时，勾选“只先打一件，试装通过再开余盘”才会限制首盘。开启后采用同机顺序排盘，预留试装和换盘时间，界面提供人工确认步骤。样机估时假定设备可继续使用。需要重新排队时请更新设备等待时间。起造没有替工坊停机或下单的权限。
+
 ## 本机运行
 
 安装 Python 3.10 或更高版本，以及 [PrusaSlicer](https://github.com/prusa3d/PrusaSlicer/releases/tag/version_2.9.4)。在仓库根目录打开 PowerShell，把第一行换成本机可执行文件的位置。
@@ -42,9 +48,18 @@ node qizao/quick-site/check.mjs
 
 [原版 STL，9 mm 开口](examples/fit/frame-opening-9mm.stl) · [新版 STL，11 mm 开口](examples/fit/frame-opening-11mm.stl)。两个自制试装框外形都是 28 × 22 × 4 mm，用于模拟宽 10 mm 的插片，未进行实物打印。
 
-1. 上传原版，设置 6 件、60 元、全量期限 360 分钟，点击“运行切片并比较”。
+1. 上传原版，设置 6 件、60 元、全量期限 360 分钟。选中只先打一件，试装预留 15 分钟，首批选 1 件。点击“运行切片并比较”。
 2. 在工坊智能体中输入“第一件试装尺寸不对，剩下五件还没开工，我要上传新版重新排”，点“让智能体分析”。
 3. 上传新版，选择“只打原单余下 5 件”，填写首件实际花费和剩余时间。若仍需分批取件，填新版首批期限。确认工坊余盘尚未开打，点击重新切片。
 4. 核对新路线并导出 JSON。首件计入已花费用、合格件数为零。若任务仍须交齐六个合格件，可改选补打首件。系统会拒绝相同文件，并记录新旧文件的 SHA-256。
-   
-浏览器复测脚本位于 [check-browser.cjs](examples/fit/check-browser.cjs)，使用 Playwright 和 Edge，也可设置 BROWSER_CHANNEL=chrome。运行 node examples/fit/check-browser.cjs <服务URL> 即可用两份文件检验网页、实际模型选工具、同文件拒绝、剩余数量和费用合计。
+
+浏览器测试使用 Playwright 和 Edge，也可设置 BROWSER_CHANNEL=chrome。桌面脚本需要配置模型的服务。手机视口脚本也支持本地手动模式。实际模型请求会消耗服务端配额。公开样件测试需先按 [fixtures.json](examples/fit/fixtures.json) 的 URL 将五个文件保存到同一目录（下例为 fixtures），程序校验每份文件的 SHA-256。
+
+```powershell
+$site = 'http://127.0.0.1:8796/'
+node examples/fit/check-visitor.cjs $site
+node examples/fit/check-browser.cjs $site
+python -X utf8 examples/fit/check-live.py $site './fixtures'
+```
+
+两版几何比较按归一化后的三角顶点计算。仅改文件头、顶点顺序或整体平移会被拦下，重新划分三角面可能改变指纹。中心开口沿 X 向，在包围盒 Y 中线、Z 高度 25%、50%、75% 处分别求交，要求每条射线都有四个方向交替的交点，选内侧两点间距的最小采样值。仅适合朝向一致、开口居中的模型。偏心孔、斜孔、复杂多腔和实际打印公差须另行复核。

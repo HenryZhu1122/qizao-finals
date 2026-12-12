@@ -1,0 +1,409 @@
+{
+  "description": "正式站示例运行，演示样机与模拟试装。仅保留公开试装框、推荐路线和工具返回。",
+  "original": {
+    "generated_at": "2026-12-12T15:30:28+08:00",
+    "mesh": {
+      "size": [
+        28,
+        22,
+        4
+      ],
+      "faces": 32,
+      "unit": "mm",
+      "sha256": "6e6421ee583e5b5a6e8d03b6fd01e3ac142acbfa1b20fd946cad5a1fcf688c9e",
+      "opening": {
+        "widths_mm": [
+          9,
+          9,
+          9
+        ],
+        "min_mm": 9
+      },
+      "geometry_sha256": "5fbf6ab6470df56930a9554c59f1e64741bfe004c5c02d8c07ec8402aa607de4"
+    },
+    "input": {
+      "quantity": 6,
+      "budget": 60,
+      "minutes": 360,
+      "delays": {
+        "small": 0,
+        "large": 0
+      },
+      "unavailable": [],
+      "milestone": {
+        "pieces": 1,
+        "minutes": 125
+      },
+      "requested_milestone": {
+        "pieces": 1,
+        "minutes": 125
+      },
+      "parallel": false,
+      "progress": null,
+      "fit_minutes": 15
+    },
+    "profile": "PLA / 0.24 mm / 0.4 mm · 测试配置",
+    "source": "演示设备、价格和排队假设",
+    "evaluation": {
+      "single_count": 2,
+      "split_count": 0,
+      "incomplete": false,
+      "fresh_slices": 0,
+      "reused_slices": 6,
+      "fastest_single": "small",
+      "feasible_single": "small"
+    },
+    "recommended": "small",
+    "route": {
+      "id": "small",
+      "name": "样机 A · 小幅面",
+      "angle": 0,
+      "plates": 2,
+      "quantity": 6,
+      "per_plate": 5,
+      "bed": [
+        120,
+        160,
+        130
+      ],
+      "machine_seconds": 2594,
+      "grams": 9.37,
+      "cost": 4.76,
+      "setup_minutes": 32,
+      "queue": [
+        15,
+        35
+      ],
+      "hourly": 4,
+      "speed_mm_s": [
+        45,
+        30,
+        65,
+        40
+      ],
+      "lower_minutes": 91,
+      "upper_minutes": 111,
+      "measurements": [
+        {
+          "pieces": 1,
+          "repeats": 1,
+          "seconds": 431,
+          "grams": 1.56,
+          "engine": "PrusaSlicer 2.9.2",
+          "plate_sha256": "654a1440bacebb5c661ed027a2f0ccd8dc0dddb34d970a3b805a8bd88b937a71",
+          "gcode_sha256": "55c51484f8a21aeacdf703d109959cf3af2b0717b3a7e194a1db4265949811d6",
+          "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+        },
+        {
+          "pieces": 5,
+          "repeats": 1,
+          "seconds": 2163,
+          "grams": 7.81,
+          "engine": "PrusaSlicer 2.9.2",
+          "plate_sha256": "59407cd8d3cb6d53ae9b2d9d759da20e5b54f328a69810c84a539da5faea778e",
+          "gcode_sha256": "ccbafeac82fd862198b84495510c3bfecee55d8327d2c47bf62f0aad973cb2f8",
+          "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+        }
+      ],
+      "batches": [
+        {
+          "pieces": 1,
+          "seconds": 431,
+          "earliest_start": 27,
+          "latest_start": 47,
+          "earliest_end": 35,
+          "latest_end": 55
+        },
+        {
+          "pieces": 5,
+          "seconds": 2163,
+          "earliest_start": 54.1833,
+          "latest_start": 74.1833,
+          "earliest_end": 91,
+          "latest_end": 111
+        }
+      ],
+      "fit_comparison": {
+        "bulk_first": 6,
+        "bulk_minutes": 91,
+        "bulk_cost": 4.76,
+        "held_back": 5,
+        "extra_minutes": 20,
+        "extra_cost": 0
+      },
+      "first_plate_variant": false,
+      "tracks": [
+        {
+          "id": "small",
+          "name": "样机 A · 小幅面",
+          "angle": 0,
+          "plates": 2,
+          "quantity": 6,
+          "per_plate": 5,
+          "bed": [
+            120,
+            160,
+            130
+          ],
+          "machine_seconds": 2594,
+          "grams": 9.37,
+          "cost": 4.76,
+          "setup_minutes": 32,
+          "queue": [
+            15,
+            35
+          ],
+          "hourly": 4,
+          "speed_mm_s": [
+            45,
+            30,
+            65,
+            40
+          ],
+          "lower_minutes": 91,
+          "upper_minutes": 111,
+          "measurements": [
+            {
+              "pieces": 1,
+              "repeats": 1,
+              "seconds": 431,
+              "grams": 1.56,
+              "engine": "PrusaSlicer 2.9.2",
+              "plate_sha256": "654a1440bacebb5c661ed027a2f0ccd8dc0dddb34d970a3b805a8bd88b937a71",
+              "gcode_sha256": "55c51484f8a21aeacdf703d109959cf3af2b0717b3a7e194a1db4265949811d6",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            },
+            {
+              "pieces": 5,
+              "repeats": 1,
+              "seconds": 2163,
+              "grams": 7.81,
+              "engine": "PrusaSlicer 2.9.2",
+              "plate_sha256": "59407cd8d3cb6d53ae9b2d9d759da20e5b54f328a69810c84a539da5faea778e",
+              "gcode_sha256": "ccbafeac82fd862198b84495510c3bfecee55d8327d2c47bf62f0aad973cb2f8",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            }
+          ],
+          "batches": [
+            {
+              "pieces": 1,
+              "seconds": 431,
+              "earliest_start": 27,
+              "latest_start": 47,
+              "earliest_end": 35,
+              "latest_end": 55
+            },
+            {
+              "pieces": 5,
+              "seconds": 2163,
+              "earliest_start": 54.1833,
+              "latest_start": 74.1833,
+              "earliest_end": 91,
+              "latest_end": 111
+            }
+          ],
+          "fit_comparison": {
+            "bulk_first": 6,
+            "bulk_minutes": 91,
+            "bulk_cost": 4.76,
+            "held_back": 5,
+            "extra_minutes": 20,
+            "extra_cost": 0
+          },
+          "first_plate_variant": false
+        }
+      ],
+      "remaining_cost": 4.76,
+      "first_lower": 35,
+      "first_upper": 55,
+      "outcome": "fits",
+      "reasons": [],
+      "delay_margins": {
+        "small": 70
+      }
+    }
+  },
+  "next": {
+    "generated_at": "2026-12-12T15:30:46+08:00",
+    "mesh": {
+      "size": [
+        28,
+        22,
+        4
+      ],
+      "faces": 32,
+      "unit": "mm",
+      "sha256": "d47ea2c49fe22c16749e1ee5473deaf0d8303413e553890c1497f67129c070eb",
+      "opening": {
+        "widths_mm": [
+          11,
+          11,
+          11
+        ],
+        "min_mm": 11
+      },
+      "geometry_sha256": "72c5ff008d83d48fec33aed64d7204cf744f01710976b047305cf26e4ef30ca9"
+    },
+    "input": {
+      "quantity": 5,
+      "budget": 60,
+      "minutes": 280,
+      "delays": {
+        "small": 0,
+        "large": 0
+      },
+      "unavailable": [],
+      "milestone": null,
+      "requested_milestone": null,
+      "parallel": false,
+      "progress": {
+        "accepted": 0,
+        "spent": 4,
+        "ready_in": {},
+        "remaining": 5
+      },
+      "fit_minutes": 0
+    },
+    "profile": "PLA / 0.24 mm / 0.4 mm · 测试配置",
+    "source": "演示设备、价格和排队假设",
+    "evaluation": {
+      "single_count": 2,
+      "split_count": 0,
+      "incomplete": false,
+      "fresh_slices": 0,
+      "reused_slices": 2,
+      "fastest_single": "small",
+      "feasible_single": "small"
+    },
+    "recommended": "small",
+    "route": {
+      "id": "small",
+      "name": "样机 A · 小幅面",
+      "angle": 0,
+      "plates": 1,
+      "quantity": 5,
+      "per_plate": 5,
+      "bed": [
+        120,
+        160,
+        130
+      ],
+      "machine_seconds": 2105,
+      "grams": 7.59,
+      "cost": 7.86,
+      "setup_minutes": 12,
+      "queue": [
+        15,
+        35
+      ],
+      "hourly": 4,
+      "speed_mm_s": [
+        45,
+        30,
+        65,
+        40
+      ],
+      "lower_minutes": 63,
+      "upper_minutes": 83,
+      "measurements": [
+        {
+          "pieces": 5,
+          "repeats": 1,
+          "seconds": 2105,
+          "grams": 7.59,
+          "engine": "PrusaSlicer 2.9.2",
+          "plate_sha256": "7c3e5a8ff44ad97c770585544d38375de90a761aa248eefbb18b22726f3be504",
+          "gcode_sha256": "67ebb8b33f50242856b5b39bcd5615a7a27dce8d366035a6f0722fb6b64cc10d",
+          "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+        }
+      ],
+      "batches": [
+        {
+          "pieces": 5,
+          "seconds": 2105,
+          "earliest_start": 27,
+          "latest_start": 47,
+          "earliest_end": 63,
+          "latest_end": 83
+        }
+      ],
+      "first_plate_variant": false,
+      "tracks": [
+        {
+          "id": "small",
+          "name": "样机 A · 小幅面",
+          "angle": 0,
+          "plates": 1,
+          "quantity": 5,
+          "per_plate": 5,
+          "bed": [
+            120,
+            160,
+            130
+          ],
+          "machine_seconds": 2105,
+          "grams": 7.59,
+          "cost": 3.86,
+          "setup_minutes": 12,
+          "queue": [
+            15,
+            35
+          ],
+          "hourly": 4,
+          "speed_mm_s": [
+            45,
+            30,
+            65,
+            40
+          ],
+          "lower_minutes": 63,
+          "upper_minutes": 83,
+          "measurements": [
+            {
+              "pieces": 5,
+              "repeats": 1,
+              "seconds": 2105,
+              "grams": 7.59,
+              "engine": "PrusaSlicer 2.9.2",
+              "plate_sha256": "7c3e5a8ff44ad97c770585544d38375de90a761aa248eefbb18b22726f3be504",
+              "gcode_sha256": "67ebb8b33f50242856b5b39bcd5615a7a27dce8d366035a6f0722fb6b64cc10d",
+              "profile_sha256": "eafa9e853fbfabc6f7d7db6715d5e32477c2afe61fd34a6afd96198a2696d07d"
+            }
+          ],
+          "batches": [
+            {
+              "pieces": 5,
+              "seconds": 2105,
+              "earliest_start": 27,
+              "latest_start": 47,
+              "earliest_end": 63,
+              "latest_end": 83
+            }
+          ],
+          "first_plate_variant": false
+        }
+      ],
+      "remaining_cost": 3.86,
+      "first_lower": null,
+      "first_upper": null,
+      "outcome": "fits",
+      "reasons": [],
+      "delay_margins": {
+        "small": 197
+      }
+    },
+    "revision": {
+      "previous_sha256": "6e6421ee583e5b5a6e8d03b6fd01e3ac142acbfa1b20fd946cad5a1fcf688c9e",
+      "new_sha256": "d47ea2c49fe22c16749e1ee5473deaf0d8303413e553890c1497f67129c070eb",
+      "original_quantity": 6,
+      "failed": 1,
+      "replace_failed": false,
+      "new_quantity": 5
+    }
+  },
+  "decision": {
+    "model": "deepseek-flash",
+    "tool": "revise_fit",
+    "previous_sha256": "6e6421ee583e5b5a6e8d03b6fd01e3ac142acbfa1b20fd946cad5a1fcf688c9e"
+  }
+}

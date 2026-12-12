@@ -114,3 +114,30 @@ input[type=number],textarea{border-color:#cbbab0}
 @media(max-width:520px){.intro{align-items:start}.panel{padding:14px}.metric{padding:7px}.metric>span{font-size:11px}
 .metric small{display:block;margin-left:0}.comparison-row{grid-template-columns:minmax(0,1fr) 4.35em 4.2em;gap:5px}
 .fields{gap:6px;font-size:12px}}
+.start-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:20px}
+.start-actions a{font-size:14px;margin-left:4px}
+#trial{border-left:4px solid #951d34;margin-bottom:18px}
+#trial p{margin:6px 0 12px}
+#trial-title{margin:0}
+#plate-strip,#gauge{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:14px 0}
+#plate-strip span{display:grid;place-items:center;width:30px;height:30px;border:3px solid #e1d6c9;border-radius:5px;font-size:13px;color:#71655c}
+#plate-strip .tested{border-color:#961834;color:#961834}
+#plate-strip b{font-size:14px;color:#961834}
+#gauge{background:#fbf5ed;padding:10px 14px;border-radius:8px;color:#78132a;font-size:15px}
+#gauge input{width:94px;margin-left:8px}
+#trial button{margin:3px 0}
+#revision:not([hidden]){display:grid;gap:12px;background:white}
+#revision p{margin:0;line-height:1.65}
+#revision input,#revision select,#revision label{min-width:0;width:100%}
+#revision input[type=checkbox]{width:auto}
+#revision-status,#fit-preview{color:#80233a;font-size:14px}
+#model-name{overflow-wrap:anywhere}
+.campus-live{margin-top:18px}
+#comparison,#revision,#trial,#campus-live-title{scroll-margin-top:16px}
+@media(max-width:600px){
+ .intro .scenario{display:none}
+ .start-actions{gap:6px}
+ .start-actions button{padding:9px;font-size:14px}
+ .start-actions a{margin:5px 0 0;display:block;width:100%}
+ .section-head{flex-wrap:wrap}
+}

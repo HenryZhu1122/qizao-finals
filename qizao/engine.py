@@ -179,6 +179,49 @@ def device_capacities(size, resource):
     return [math.prod(grid(s, resource.bed)) if s[2] <= resource.bed[2] else 0 for s in orientations]
 
 
+def mesh_signature(faces):
+    """Ignore binary headers, vertex order and translations after unit conversion."""
+    def triangle(face):
+        return tuple(sorted(tuple(round(x*100000) for x in point) for point in face))
+    digest = sha256()
+    for face in sorted(map(triangle,faces)):
+        for point in face:
+            digest.update(struct.pack("<3q",*point))
+    return digest.hexdigest()
+
+
+def center_opening(faces, size):
+    """Measure a local X gap only where the centre is flanked by two solid walls."""
+    width, depth, height = size
+    widths = []
+    for fraction in (0.25, 0.5, 0.75):
+        y, z = depth / 2, height * fraction
+        hits = []
+        for a, b, c in faces:
+            # Barycentric intersection of the X ray with the triangle's YZ projection.
+            by, bz = b[1]-a[1], b[2]-a[2]
+            cy, cz = c[1]-a[1], c[2]-a[2]
+            det = by*cz - bz*cy
+            if abs(det) < 1e-12:
+                continue
+            u = ((y-a[1])*cz - (z-a[2])*cy) / det
+            v = (by*(z-a[2]) - bz*(y-a[1])) / det
+            if min(u, v, 1-u-v) >= -1e-9:
+                x = a[0] + u*(b[0]-a[0]) + v*(c[0]-a[0])
+                hits.append((round(x, 5), det > 0))
+        # Merge coincident hits on shared triangle edges. Reject tangencies.
+        crossings = sorted(set(hits))
+        if len(crossings) != 4 or len({x for x, _ in crossings}) != 4:
+            return None
+        if any(left[1] == right[1] for left, right in zip(crossings, crossings[1:])):
+            return None
+        left, right = crossings[1][0], crossings[2][0]
+        if not left < width/2 < right:
+            return None
+        widths.append(round(right-left, 4))
+    return {"widths_mm": widths, "min_mm": min(widths)}
+
+
 def preflight(data, unit):
     faces, size = inspect_stl(data, unit)
     resources, _ = load_resources()
@@ -191,6 +234,7 @@ def preflight(data, unit):
             if any(any(device_capacities(scaled,r)) for r in resources):
                 suggestions.append({"unit":alternative,"size":scaled})
     return {"size":size, "faces":len(faces), "unit":unit, "preview":faces[::stride],
+            "opening":center_opening(faces,size),
             "unit_alternatives":suggestions,
             "devices":[{"name":r.name, "fits":any(device_capacities(size, r))} for r in resources]}
 
@@ -364,7 +408,7 @@ def alternatives(routes, budget, minutes, milestone):
                   key=lambda r:(r["extra_minutes"],r["extra_budget"],r["extra_first_minutes"]))
 
 
-def make_track(resource, angle, plate_sizes, measurements, delay, earliest_ready):
+def make_track(resource, angle, plate_sizes, measurements, delay, earliest_ready, hold=0):
     queue = [max(q,earliest_ready)+delay for q in resource.queue]
     offset = resource.setup
     batches = []
@@ -380,7 +424,7 @@ def make_track(resource, angle, plate_sizes, measurements, delay, earliest_ready
                         "latest_start":round(queue[1]+start,4),
                         "earliest_end":math.ceil(queue[0]+offset+seconds/60),
                         "latest_end":math.ceil(queue[1]+offset+seconds/60)})
-        offset += 5
+        offset += 5 + (hold if len(batches)==1 else 0)
     count = Counter(plate_sizes)
     return {"id":resource.id,"name":resource.name,"angle":angle,"plates":len(batches),
             "quantity":sum(plate_sizes),"per_plate":max(plate_sizes),"bed":resource.bed,
@@ -474,6 +518,13 @@ def sequence_routes(track_options, budget, minutes, milestone, spent):
 def plan(payload, data):
     total,budget,minutes,unavailable,delays,requested_milestone,parallel,recovery = conditions(payload)
     quantity = recovery["remaining"] if recovery else total
+    hold = payload.get("fit_minutes",0)
+    if type(hold) is not int or not 0 <= hold <= 240:
+        raise ValueError("试装预留须为 1—240 分钟，关闭时为 0。")
+    if hold:
+        if quantity < 2:
+            raise ValueError("剩余不足两件，无需分盘试装。")
+        parallel = False
     spent = recovery["spent"] if recovery else 0
     ready = recovery["ready_in"] if recovery else {}
     milestone = requested_milestone
@@ -482,11 +533,16 @@ def plan(payload, data):
         milestone = {"pieces":missing_first,"minutes":requested_milestone["minutes"]} if missing_first > 0 else None
     unit = payload.get("unit","mm")
     faces,size = inspect_stl(data,unit)
+    geometry = mesh_signature(faces)
+    if geometry == payload.get("previous_geometry"):
+        raise ValueError("两版三角网格相同。请确认 CAD 已保存修改，再导出新版 STL。")
     exe = slicer_path()
     if quantity and not exe:
         raise RuntimeError("未找到 PrusaSlicer。请安装或通过 QIZAO_SLICER 指定可执行文件。")
     resources,source = load_resources()
     trace = [{"tool":"inspect_stl","detail":f"{len(faces)} 个三角面通过边配对检查"}]
+    if hold:
+        trace.append({"tool":"fit_check","detail":f"首盘限 1 件，另留 {hold} 分钟试装，确认通过后才可继续同机加工"})
     if recovery:
         trace.append({"tool":"reconcile_progress","detail":
                       f"已验收 {recovery['accepted']}/{total} 件，剩余 {quantity} 件，已发生费用 ¥{spent:.2f}"})
@@ -516,7 +572,11 @@ def plan(payload, data):
             per_plate = min(capacity,quantity,max(1,MAX_FACES//len(faces)))
             full, remainder = divmod(quantity,per_plate)
             required_sizes = dict.fromkeys([per_plate]+([remainder] if remainder else []))
-            if parallel or milestone:
+            if hold:
+                required_sizes[1] = None
+                if (quantity-1)%per_plate:
+                    required_sizes[(quantity-1)%per_plate] = None
+            elif parallel or milestone:
                 required_sizes.update(dict.fromkeys(range(1,per_plate+1)))
             measures = {}
             for count in required_sizes:
@@ -545,10 +605,15 @@ def plan(payload, data):
     for key,(resource,angle,maximum,measures) in devices.items():
         by_quantity = {}
         for count in range(1,quantity+1):
+            if hold and count != quantity:
+                continue
             full,tail = divmod(count,maximum)
             sizes = [maximum]*full+([tail] if tail else [])
             orders = {tuple(sizes):False}
-            if milestone:
+            if hold:
+                later, tail = divmod(count-1,maximum)
+                orders = {(1,*([maximum]*later),*([tail] if tail else [])):False}
+            elif milestone:
                 if full and tail:
                     orders[(tail,*([maximum]*full))] = False
                 for early in range(1,min(count,maximum)):
@@ -558,7 +623,15 @@ def plan(payload, data):
             tracks = []
             for order,variant in orders.items():
                 if all(n in measures for n in order):
-                    track = make_track(resource,angle,order,measures,delays.get(key,0),ready.get(key,0))
+                    args = (measures,delays.get(key,0),ready.get(key,0))
+                    track = make_track(resource,angle,order,*args,hold=hold)
+                    if hold and all(n in measures for n in sizes):
+                        bulk = make_track(resource,angle,sizes,*args)
+                        track["fit_comparison"] = {
+                            "bulk_first":sizes[0], "bulk_minutes":bulk["upper_minutes"],
+                            "bulk_cost":bulk["cost"], "held_back":sizes[0]-1,
+                            "extra_minutes":track["upper_minutes"]-bulk["upper_minutes"],
+                            "extra_cost":round(track["cost"]-bulk["cost"],2)}
                     track["first_plate_variant"] = variant
                     tracks.append(track)
             if tracks:
@@ -587,10 +660,11 @@ def plan(payload, data):
     trace.append({"tool":"compare_delivery","detail":f"比较 {len(singles)} 条单机路线、{len(splits)} 种分单结果"})
     for route in routes:
         route["delay_margins"] = delay_margins(route, minutes, milestone)
-    return {"mesh":{"size":size,"faces":len(faces),"unit":unit,"sha256":sha256(data).hexdigest()},
+    return {"mesh":{"size":size,"faces":len(faces),"unit":unit,"sha256":sha256(data).hexdigest(),
+                    "opening":center_opening(faces,size),"geometry_sha256":geometry},
             "input":{"quantity":total,"budget":budget,"minutes":minutes,"delays":delays,
                      "unavailable":unavailable,"milestone":milestone,"requested_milestone":requested_milestone,
-                     "parallel":parallel,"progress":recovery},
+                     "parallel":parallel,"progress":recovery,"fit_minutes":hold},
             "profile":"PLA / 0.24 mm / 0.4 mm · 测试配置","source":source,
             "material_yuan_per_gram":MATERIAL_PRICE,"generated_at":datetime.now(SHANGHAI).isoformat(timespec="seconds"),
             "completed":quantity==0,"recommended":chosen["id"] if chosen else None,
