@@ -19,7 +19,8 @@
         <button type="button" class="primary" id="team-demo" disabled>体验交龙校内赛</button>
         <button type="button" class="secondary" id="team-own" disabled>上传多种 STL</button>
         <button type="button" class="secondary" id="use-own" disabled>上传单个 STL</button>
-        <button type="button" class="secondary" id="try-fit" disabled>用试装框开始</button>
+        <button type="button" class="secondary" id="try-fit" disabled>首件试装与换版</button>
+        <button type="button" class="secondary" id="resume-team" hidden>继续队伍任务</button>
         <a href="#campus-live-title">查看工坊排队</a>
       </div></div>
       <div class="scenario"><span id="current-label">当前模型</span><b id="model-name">内置展示支架</b><small id="source">演示设备与费率</small></div>
@@ -52,13 +53,35 @@
           <button class="primary" id="team-run">比较排盘和联调时间</button>
         </form>
       </div>
-      <div class="panel team-agent">
-        <h3>队友有新消息？</h3>
-        <p class="micro" id="team-hint">仅消息和零件名发给模型，确认后才会修改清单。勿输入个人信息。</p>
-        <textarea id="team-text" rows="2" maxlength="400" placeholder="B 能接单了，再等 20 分钟。2 号已经都拿到，还剩 180 分钟，想尽快联调。"></textarea>
-        <div class="team-actions"><button id="team-ask" class="secondary">让智能体整理变更</button>
-          <button type="button" class="quiet" id="team-example">填入示例消息</button></div>
+      <div class="panel team-agent" id="team-chat">
+        <div class="section-head"><h3>和起造聊聊这份清单</h3><button type="button" class="quiet" id="team-clear">清空对话</button></div>
+        <p class="micro" id="team-hint">DeepSeek 可读取本次近期对话、零件名、计划摘要和工坊信息。STL 留在切片服务。试算确认后才生效。</p>
+        <div id="team-log" class="chat-log" role="log" aria-label="队伍对话"></div>
+        <div class="chat-shortcuts">
+          <button type="button" class="secondary" data-chat="为什么按这个顺序打？现在谁在等谁？">为什么这么排</button>
+          <button type="button" class="secondary" data-chat="假如 B 恢复接单，还要等 20 分钟，和现在比能早多少？先试算。">B 恢复了呢</button>
+          <button type="button" class="secondary" id="team-revise">试装有问题，换 STL</button>
+        </div>
+        <textarea id="team-text" aria-label="和起造对话" rows="2" maxlength="400" placeholder="问问为什么这样排，或告诉我哪件装不上、哪台机器能接单了……"></textarea>
+        <div class="team-actions"><button id="team-ask" class="primary">发送给起造</button>
+          <button type="button" class="quiet" id="team-example">填入队友消息</button></div>
         <div id="team-draft" aria-live="polite"></div>
+        <div id="team-replacement" hidden>
+          <h3>换版前先核对</h3>
+          <div class="team-settings">
+            <label>修改哪件<select id="team-target"></select></label>
+            <label>新版待打件数<input type="number" id="team-new-count" min="1" max="16"></label>
+            <label>剩余预算（元）<input type="number" id="team-new-budget" min="1" max="10000"></label>
+            <label>剩余时间（分）<input type="number" id="team-new-minutes" min="1" max="10080"></label>
+            <label>新版单位<select id="team-new-unit"><option value="mm">毫米</option><option value="cm">厘米</option><option value="in">英寸</option></select></label>
+          </div>
+          <p class="micro">只改选中的品类。失败件不计合格，请扣除已经花掉的钱，核对新版还需几件。</p>
+          <label>上传新版 STL <input type="file" accept=".stl" id="team-new-file"></label>
+          <button type="button" id="team-new-example" class="secondary" hidden>用 11 mm 定位框试算</button>
+          <p><label class="check"><input type="checkbox" id="team-new-confirm">已核对待打件数、剩余预算和时间，旧版余件尚未开打</label></p>
+          <button type="button" id="team-new-preview" class="primary">检查网格并试算</button>
+          <button type="button" id="team-new-cancel" class="quiet">取消换版</button>
+        </div>
       </div>
       <p id="team-status" aria-live="polite"></p>
       <div id="team-result" class="panel" hidden></div>
@@ -90,14 +113,15 @@
             <a class="sample-link" href="/sample.stl" download="qizao-stand.stl">下载示例 STL</a>
           </div>
           <section class="brief-pane" aria-labelledby="brief-title">
-            <h3 id="brief-title">工坊智能体</h3>
+            <div class="section-head"><h3 id="brief-title">和起造聊聊</h3><button id="single-clear" class="quiet" type="button">清空对话</button></div>
             <p class="micro" id="model-status" aria-live="polite">正在检查模型配置…</p>
             <a class="sample-link" id="model-guide" href="https://apps.hpc.sjtu.edu.cn/posts/claw-guide-sjtu-api" target="_blank" rel="noopener" hidden>致远一号模型接入指南</a>
             <div id="brief-controls" hidden>
+              <div id="single-log" class="chat-log" role="log" aria-label="单文件对话"></div>
               <label class="sr-only" for="brief">制作需求或问题</label>
               <textarea id="brief" maxlength="500" rows="2" placeholder="按下方条件查一下能不能准时交。如果赶不上，首批可以稍晚。"></textarea>
-              <p class="micro">分析使用下方表单，模型只接收问题与待比较的调整项。</p>
-              <button type="button" id="ask-agent" class="primary">让智能体分析</button>
+              <p class="micro">DeepSeek 读取近期对话、条件与测算摘要。不会收到 STL 文件。</p>
+              <button type="button" id="ask-agent" class="primary">发送给起造</button>
               <button type="button" id="extract" class="secondary">从文字填写条件</button>
             </div>
             <p class="micro" id="assist-status" aria-live="polite" hidden></p>
@@ -206,5 +230,6 @@
     </section>
     <footer><a href="https://www.si.sjtu.edu.cn/home" target="_blank" rel="noopener">交大学生创新中心</a><span>加工申请在学校服务中完成。</span></footer>
   </main>
+  <button type="button" id="chat-jump" class="primary" hidden>和起造对话</button>
 </body>
 </html>

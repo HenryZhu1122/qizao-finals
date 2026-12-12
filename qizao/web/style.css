@@ -132,6 +132,22 @@ input[type=number],textarea{border-color:#cbbab0}
 .team-machines{grid-template-columns:2fr 1fr 2fr 1fr}
 .team-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 #team-text{width:100%;padding:10px;resize:vertical}
+#chat-jump{position:fixed;right:max(16px,calc((100vw - 1350px)/2));bottom:18px;z-index:8;box-shadow:0 3px 16px #52152235;border-radius:24px;padding:12px 18px}
+#team-chat,.brief-pane{scroll-margin-top:18px}
+.chat-log{max-height:340px;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;margin:12px 0}
+.chat-log:empty{display:none}
+.chat-log article{border-radius:12px;background:#f5f0e9;padding:10px 14px;align-self:flex-start;max-width:94%;overflow-wrap:anywhere}
+.chat-log article.mine{background:#8e1931;color:white;align-self:flex-end}
+.chat-log article strong{display:block;font-size:12px;opacity:.8;margin-bottom:3px}
+.chat-log article p{font-size:15px;line-height:1.65;white-space:pre-wrap;margin:0}
+.chat-shortcuts{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.chat-shortcuts button{font-size:13px;border-radius:20px}
+#team-replacement{background:#faf6ee;margin-top:14px;padding:14px;border-radius:12px}
+#team-replacement input[type=file]{width:min(100%,340px);margin:6px 0}
+#team-draft p{margin:6px 0 10px}
+#team-draft .team-actions{margin-top:10px}
+.brief-pane .section-head{flex-wrap:wrap}
+footer{padding-bottom:82px!important}
 #team-draft:not(:empty){padding:10px;background:#faf4ed;margin-top:12px}
 #team-status{margin:0}
 #team-status:empty{display:none}

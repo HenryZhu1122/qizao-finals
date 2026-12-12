@@ -17,6 +17,65 @@ let trialFile = null;
 
 let previewSequence = 0;
 
+// Keep separate, in-memory conversations. A new upload must not inherit another job's chat.
+function conversationLog(id){
+  const view=$(id);
+  const messages=[];
+  return {
+    clear(){messages.length=0;view.replaceChildren()},
+    recent(){return messages.slice(-8).map(({role,text})=>({role,text:text.slice(0,380)}))},
+    add(role,text,label="起造"){
+      if(!text)return;
+      messages.push({role,text});
+      const bubble=make("article","",role==="user"?"mine":"");
+      bubble.append(make("strong",role==="user"?"我":label),make("p",text));
+      view.append(bubble);
+      if(messages.length>32){messages.shift();view.firstElementChild.remove()}
+      view.scrollTop=view.scrollHeight;
+    }
+  };
+}
+const singleChat=conversationLog("single-log");
+$("single-clear").onclick=()=>{
+  singleChat.clear();
+  $("brief").value="";
+  $("assist-status").hidden=true;
+};
+function singleContext(){
+  const info={fields:formInputs()};
+  if(current&&!inputsChanged()){
+    const r=current.routes.find(route=>route.id===selected);
+    info.size=current.mesh.size;
+    info.opening=current.mesh.opening;
+    info.insert_mm=$("tab-width").valueAsNumber||null;
+    info.revision=current.revision?.comparison;
+    if(r) info.route={name:r.name,cost:r.cost,upper_minutes:r.upper_minutes,
+      first_upper:r.first_upper,plates:r.tracks.map(t=>t.batches.map(b=>b.pieces)),
+      comparison:r.fit_comparison,margin:r.delay_margins,outcome:r.outcome};
+    if(r?.fit_comparison){
+      info.试装对照=fitNote(r,current.input.fit_minutes);
+      if(r.fit_comparison.bulk_first===current.input.quantity)
+        info.首件比整盘早几分钟=r.fit_comparison.bulk_minutes-r.tracks[0].batches[0].latest_end;
+    }
+  }
+  return {recent:singleChat.recent(),current:info};
+}
+function chatEnter(input,button){
+  $(input).addEventListener("keydown",event=>{
+    if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing&&event.keyCode!==229){
+      event.preventDefault();
+      if(!$(button).disabled)$(button).click();
+    }
+  });
+}
+chatEnter("brief","ask-agent");
+$("chat-jump").onclick=()=>{
+  const single=$("team").hidden;
+  const input=$(single?"brief":"team-text");
+  input.scrollIntoView({block:"center"});
+  input.focus({preventScroll:true});
+};
+
 function make(tag, value = "", cls = "") {
   const el = document.createElement(tag);
   el.textContent = value;
@@ -516,7 +575,7 @@ function fitNote(route,minutes){
   if(!diff) return text;
   return text+" 同机直接排满首盘会打 "+diff.bulk_first+" 件。试装前少打 "+diff.held_back+" 件，全量上界"+
     (diff.extra_minutes>=0?"增加 ":"缩短 ")+Math.abs(diff.extra_minutes)+" 分钟，费用"+
-    (diff.extra_cost>=0?"增加":"减少")+" ¥"+decimal(Math.abs(diff.extra_cost))+"。";
+    (diff.extra_cost===0?"不变。":(diff.extra_cost>0?"增加":"减少")+" ¥"+decimal(Math.abs(diff.extra_cost))+"。");
 }
 
 function render(plan, previous) {
@@ -688,6 +747,8 @@ $("job").addEventListener("input",()=>{
   }
 });
 $("file").addEventListener("change",()=>{
+  singleChat.clear();
+  $("brief").value="";
   clearTrial();
   const f = $("file").files[0];
   $("file-name").textContent = f ? `自选模型 · ${f.name}` : "当前使用内置展示支架";
@@ -751,6 +812,7 @@ $("disrupt").addEventListener("click",()=>{
   $("job").requestSubmit();
 });
 $("recovery-demo").addEventListener("click",async()=>{
+  singleChat.clear();
   if(busy) return;
   clearTrial();
   HTMLFormElement.prototype.reset.call($("job"));
@@ -768,6 +830,7 @@ $("delay-demo").addEventListener("click",()=>{
   $("job").requestSubmit();
 });
 $("reset").addEventListener("click",async ()=>{
+  singleChat.clear();
   clearTrial();
   HTMLFormElement.prototype.reset.call($("job"));
   $("campus-site").value="";
@@ -919,7 +982,9 @@ $("ask-agent").addEventListener("click",async()=>{
     const file = $("file").files[0];
     const stl = file ? (checkedModel?.stl ?? await toBase64(file)) : null;
     const school = schoolPlan && schoolTaskKey===JSON.stringify(schoolFields()) ? schoolRequest() : null;
-    const result = await post("/api/agent",{...fields,question,stl,school});
+    const result = await post("/api/agent",{...fields,question,stl,school,dialog:singleContext()});
+    singleChat.add("user",question);
+    $("brief").value="";
     const prefix = `模型 API 已返回（${result.model}）。`;
     if(result.plan) {
       const plan = result.plan;
@@ -949,8 +1014,17 @@ $("ask-agent").addEventListener("click",async()=>{
         Object.assign(make("a","查看选点结果 "),{href:"#campus-live-title"}),
         Object.assign(make("a","打开交大 3D 打印服务"),{href:"https://make.sjtu.edu.cn/thdprint/upload",target:"_blank",rel:"noopener"}));
     } else {
-      feedback.textContent=prefix+"请说明要检查 STL、比较交付方案，还是查看学校 3D 打印服务。";
+      feedback.textContent=result.answer || "请告诉我想了解哪一项排盘、时间或模型尺寸。";
     }
+    const toolText=feedback.textContent.replace(prefix,"");
+    const reply=result.plan ? (result.plan.recommended?
+      "已重算。"+result.plan.routes.filter(r=>r.id===result.plan.recommended).map(r=>
+        r.name+"，全量上界 "+r.upper_minutes+" 分钟，合计 ¥"+decimal(r.cost)+"。").join(""):toolText)
+      : result.tool==="inspect_model" || result.update || result.tool==="campus_service" ? toolText : result.answer || toolText;
+    const actions={explain:"方案解读",revise_fit:"换版",plan_delivery:"排程",update_progress:"进度",inspect_model:"预检",campus_service:"取件",clarify:"核对"};
+    singleChat.add("assistant",reply,result.model+" · "+(actions[result.tool]||"分析"));
+    if(result.tool!=="revise_fit")$("single-log").scrollIntoView({block:"nearest"});
+    if(!result.update && result.tool!=="campus_service" && result.tool!=="revise_fit")feedback.hidden=true;
   } catch(error) {
     feedback.textContent=error.message;
     feedback.className="micro error";
@@ -970,6 +1044,15 @@ fetch("/api/status").then(async r=>{
     ? "模型 API 已配置，点击下方按钮发起调用。"
     : "模型 API 未配置，当前可手动填写条件并运行切片。";
   $("brief-controls").hidden=!model_ready;
+  if(model_ready){
+    const jump=$("chat-jump");
+    const watch=new IntersectionObserver(()=>{
+      const box=$($("team").hidden?"brief":"team-text").getBoundingClientRect();
+      jump.hidden=box.height>0 && box.bottom>0 && box.top<innerHeight;
+    });
+    for(const id of ["brief","team-text"])watch.observe($(id));
+    jump.hidden=false;
+  }
   $("model-guide").hidden=model_ready;
   $("source").textContent=source;
   $("resource-a").textContent=resource_names.small+" 暂停接单";
@@ -1078,6 +1161,7 @@ $("revision-run").addEventListener("click",async()=>{
     acceptPlan(plan,formInputs(),file);
     $("assist-status").hidden=false;
     $("assist-status").textContent=summary;
+    singleChat.add("assistant",summary+" "+plan.revision.comparison,"换版结果");
     $("comparison").scrollIntoView({block:"start"});
   } catch(error) {
     message.textContent=error.message;
@@ -1140,6 +1224,7 @@ $("use-own").addEventListener("click",()=>{
 
 $("try-fit").addEventListener("click",async()=>{
   if(busy) return;
+  singleChat.clear();
   clearTrial();
   $("trial").hidden=false;
   $("trial-title").textContent="正在为 6 个试装框计算排盘";

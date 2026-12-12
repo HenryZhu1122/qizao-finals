@@ -234,6 +234,7 @@ def preflight(data, unit):
             if any(any(device_capacities(scaled,r)) for r in resources):
                 suggestions.append({"unit":alternative,"size":scaled})
     return {"size":size, "faces":len(faces), "unit":unit, "preview":faces[::stride],
+            "geometry_sha256":mesh_signature(faces),
             "opening":center_opening(faces,size),
             "unit_alternatives":suggestions,
             "devices":[{"name":r.name, "fits":any(device_capacities(size, r))} for r in resources]}
