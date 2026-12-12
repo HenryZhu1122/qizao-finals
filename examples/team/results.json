@@ -1,0 +1,2245 @@
+{
+  "single": {
+    "best": {
+      "batches": [
+        {
+          "part": 2,
+          "device": "small",
+          "start": 47,
+          "end": 62,
+          "earliest": 42,
+          "cost": 1.59,
+          "loads": [
+            2
+          ],
+          "sha256": "6e6421ee583e5b5a6e8d03b6fd01e3ac142acbfa1b20fd946cad5a1fcf688c9e",
+          "seconds": 862
+        },
+        {
+          "part": 3,
+          "device": "small",
+          "start": 67,
+          "end": 83,
+          "earliest": 63,
+          "cost": 1.81,
+          "loads": [
+            2
+          ],
+          "sha256": "35d855ee2df7b2ad4c861eed2dfc5ab0824083d90efe21037998d457d5c45cd8",
+          "seconds": 954
+        },
+        {
+          "part": 1,
+          "device": "small",
+          "start": 88,
+          "end": 207,
+          "earliest": 187,
+          "cost": 13.66,
+          "loads": [
+            2
+          ],
+          "sha256": "186f47afdb16537f79ccf63649e62f45b93e04e9b859f0c799e5875c4c998064",
+          "seconds": 7136
+        }
+      ],
+      "kit": 93,
+      "full": 217,
+      "finish": 217,
+      "cost": 17.06,
+      "kit_min": 73,
+      "full_min": 197,
+      "on_time": true,
+      "affordable": true,
+      "in_order": false
+    },
+    "baseline": {
+      "batches": [
+        {
+          "part": 1,
+          "device": "small",
+          "start": 47,
+          "end": 166,
+          "earliest": 146,
+          "cost": 13.66,
+          "loads": [
+            2
+          ]
+        },
+        {
+          "part": 2,
+          "device": "small",
+          "start": 171,
+          "end": 186,
+          "earliest": 166,
+          "cost": 1.59,
+          "loads": [
+            2
+          ]
+        },
+        {
+          "part": 3,
+          "device": "small",
+          "start": 191,
+          "end": 207,
+          "earliest": 187,
+          "cost": 1.81,
+          "loads": [
+            2
+          ]
+        }
+      ],
+      "kit": 217,
+      "full": 217,
+      "finish": 277,
+      "cost": 17.06,
+      "kit_min": 197,
+      "full_min": 197,
+      "on_time": false,
+      "affordable": true,
+      "in_order": true
+    },
+    "fastest": {
+      "batches": [
+        {
+          "part": 2,
+          "device": "small",
+          "start": 47,
+          "end": 62,
+          "earliest": 42,
+          "cost": 1.59,
+          "loads": [
+            2
+          ],
+          "sha256": "6e6421ee583e5b5a6e8d03b6fd01e3ac142acbfa1b20fd946cad5a1fcf688c9e",
+          "seconds": 862
+        },
+        {
+          "part": 3,
+          "device": "small",
+          "start": 67,
+          "end": 83,
+          "earliest": 63,
+          "cost": 1.81,
+          "loads": [
+            2
+          ],
+          "sha256": "35d855ee2df7b2ad4c861eed2dfc5ab0824083d90efe21037998d457d5c45cd8",
+          "seconds": 954
+        },
+        {
+          "part": 1,
+          "device": "small",
+          "start": 88,
+          "end": 207,
+          "earliest": 187,
+          "cost": 13.66,
+          "loads": [
+            2
+          ],
+          "sha256": "186f47afdb16537f79ccf63649e62f45b93e04e9b859f0c799e5875c4c998064",
+          "seconds": 7136
+        }
+      ],
+      "kit": 93,
+      "full": 217,
+      "finish": 217,
+      "cost": 17.06,
+      "kit_min": 73,
+      "full_min": 197,
+      "on_time": true,
+      "affordable": true,
+      "in_order": false
+    },
+    "source": "演示设备、价格和排队假设",
+    "waits": {
+      "small": [
+        15,
+        35
+      ]
+    },
+    "goal": "finish",
+    "checked": 6,
+    "stats": {
+      "fresh": 0,
+      "cached": 3,
+      "warnings": []
+    },
+    "generated_at": "2026-12-12T16:40:10+08:00",
+    "ready_now": false,
+    "work": 60,
+    "minutes": 240,
+    "budget": 60,
+    "pickup": 10
+  },
+  "both": {
+    "best": {
+      "batches": [
+        {
+          "part": 2,
+          "device": "small",
+          "start": 47,
+          "end": 62,
+          "earliest": 42,
+          "cost": 1.59,
+          "loads": [
+            2
+          ],
+          "sha256": "6e6421ee583e5b5a6e8d03b6fd01e3ac142acbfa1b20fd946cad5a1fcf688c9e",
+          "seconds": 862
+        },
+        {
+          "part": 3,
+          "device": "small",
+          "start": 67,
+          "end": 83,
+          "earliest": 63,
+          "cost": 1.81,
+          "loads": [
+            2
+          ],
+          "sha256": "35d855ee2df7b2ad4c861eed2dfc5ab0824083d90efe21037998d457d5c45cd8",
+          "seconds": 954
+        },
+        {
+          "part": 1,
+          "device": "large",
+          "start": 70,
+          "end": 161,
+          "earliest": 126,
+          "cost": 19.26,
+          "loads": [
+            2
+          ],
+          "sha256": "186f47afdb16537f79ccf63649e62f45b93e04e9b859f0c799e5875c4c998064",
+          "seconds": 5407
+        }
+      ],
+      "kit": 93,
+      "full": 171,
+      "finish": 171,
+      "cost": 22.66,
+      "kit_min": 73,
+      "full_min": 136,
+      "on_time": true,
+      "affordable": true,
+      "in_order": true
+    },
+    "baseline": {
+      "batches": [
+        {
+          "part": 2,
+          "device": "small",
+          "start": 47,
+          "end": 62,
+          "earliest": 42,
+          "cost": 1.59,
+          "loads": [
+            2
+          ],
+          "sha256": "6e6421ee583e5b5a6e8d03b6fd01e3ac142acbfa1b20fd946cad5a1fcf688c9e",
+          "seconds": 862
+        },
+        {
+          "part": 3,
+          "device": "small",
+          "start": 67,
+          "end": 83,
+          "earliest": 63,
+          "cost": 1.81,
+          "loads": [
+            2
+          ],
+          "sha256": "35d855ee2df7b2ad4c861eed2dfc5ab0824083d90efe21037998d457d5c45cd8",
+          "seconds": 954
+        },
+        {
+          "part": 1,
+          "device": "large",
+          "start": 70,
+          "end": 161,
+          "earliest": 126,
+          "cost": 19.26,
+          "loads": [
+            2
+          ],
+          "sha256": "186f47afdb16537f79ccf63649e62f45b93e04e9b859f0c799e5875c4c998064",
+          "seconds": 5407
+        }
+      ],
+      "kit": 93,
+      "full": 171,
+      "finish": 171,
+      "cost": 22.66,
+      "kit_min": 73,
+      "full_min": 136,
+      "on_time": true,
+      "affordable": true,
+      "in_order": true
+    },
+    "fastest": {
+      "batches": [
+        {
+          "part": 2,
+          "device": "small",
+          "start": 47,
+          "end": 62,
+          "earliest": 42,
+          "cost": 1.59,
+          "loads": [
+            2
+          ],
+          "sha256": "6e6421ee583e5b5a6e8d03b6fd01e3ac142acbfa1b20fd946cad5a1fcf688c9e",
+          "seconds": 862
+        },
+        {
+          "part": 3,
+          "device": "small",
+          "start": 67,
+          "end": 83,
+          "earliest": 63,
+          "cost": 1.81,
+          "loads": [
+            2
+          ],
+          "sha256": "35d855ee2df7b2ad4c861eed2dfc5ab0824083d90efe21037998d457d5c45cd8",
+          "seconds": 954
+        },
+        {
+          "part": 1,
+          "device": "large",
+          "start": 70,
+          "end": 161,
+          "earliest": 126,
+          "cost": 19.26,
+          "loads": [
+            2
+          ],
+          "sha256": "186f47afdb16537f79ccf63649e62f45b93e04e9b859f0c799e5875c4c998064",
+          "seconds": 5407
+        }
+      ],
+      "kit": 93,
+      "full": 171,
+      "finish": 171,
+      "cost": 22.66,
+      "kit_min": 73,
+      "full_min": 136,
+      "on_time": true,
+      "affordable": true,
+      "in_order": true
+    },
+    "source": "演示设备、价格和排队假设",
+    "waits": {
+      "small": [
+        15,
+        35
+      ],
+      "large": [
+        20,
+        55
+      ]
+    },
+    "goal": "finish",
+    "checked": 24,
+    "stats": {
+      "fresh": 3,
+      "cached": 3,
+      "warnings": []
+    },
+    "generated_at": "2026-12-12T16:40:11+08:00",
+    "ready_now": false,
+    "work": 60,
+    "minutes": 240,
+    "budget": 60,
+    "pickup": 10
+  },
+  "slow": {
+    "best": {
+      "batches": [
+        {
+          "part": 2,
+          "device": "small",
+          "start": 47,
+          "end": 62,
+          "earliest": 42,
+          "cost": 1.59,
+          "loads": [
+            2
+          ],
+          "sha256": "6e6421ee583e5b5a6e8d03b6fd01e3ac142acbfa1b20fd946cad5a1fcf688c9e",
+          "seconds": 862
+        },
+        {
+          "part": 3,
+          "device": "small",
+          "start": 67,
+          "end": 83,
+          "earliest": 63,
+          "cost": 1.81,
+          "loads": [
+            2
+          ],
+          "sha256": "35d855ee2df7b2ad4c861eed2dfc5ab0824083d90efe21037998d457d5c45cd8",
+          "seconds": 954
+        },
+        {
+          "part": 1,
+          "device": "small",
+          "start": 88,
+          "end": 207,
+          "earliest": 187,
+          "cost": 13.66,
+          "loads": [
+            2
+          ],
+          "sha256": "186f47afdb16537f79ccf63649e62f45b93e04e9b859f0c799e5875c4c998064",
+          "seconds": 7136
+        }
+      ],
+      "kit": 93,
+      "full": 217,
+      "finish": 217,
+      "cost": 17.06,
+      "kit_min": 73,
+      "full_min": 197,
+      "on_time": true,
+      "affordable": true,
+      "in_order": false
+    },
+    "baseline": {
+      "batches": [
+        {
+          "part": 1,
+          "device": "small",
+          "start": 47,
+          "end": 166,
+          "earliest": 146,
+          "cost": 13.66,
+          "loads": [
+            2
+          ]
+        },
+        {
+          "part": 2,
+          "device": "large",
+          "start": 135,
+          "end": 147,
+          "earliest": 147,
+          "cost": 2.31,
+          "loads": [
+            2
+          ]
+        },
+        {
+          "part": 3,
+          "device": "large",
+          "start": 152,
+          "end": 164,
+          "earliest": 164,
+          "cost": 2.56,
+          "loads": [
+            2
+          ]
+        }
+      ],
+      "kit": 174,
+      "full": 176,
+      "finish": 234,
+      "cost": 18.53,
+      "kit_min": 174,
+      "full_min": 174,
+      "on_time": true,
+      "affordable": true,
+      "in_order": true
+    },
+    "fastest": {
+      "batches": [
+        {
+          "part": 1,
+          "device": "small",
+          "start": 47,
+          "end": 166,
+          "earliest": 146,
+          "cost": 13.66,
+          "loads": [
+            2
+          ]
+        },
+        {
+          "part": 2,
+          "device": "large",
+          "start": 135,
+          "end": 147,
+          "earliest": 147,
+          "cost": 2.31,
+          "loads": [
+            2
+          ]
+        },
+        {
+          "part": 3,
+          "device": "large",
+          "start": 152,
+          "end": 164,
+          "earliest": 164,
+          "cost": 2.56,
+          "loads": [
+            2
+          ]
+        }
+      ],
+      "kit": 174,
+      "full": 176,
+      "finish": 234,
+      "cost": 18.53,
+      "kit_min": 174,
+      "full_min": 174,
+      "on_time": true,
+      "affordable": true,
+      "in_order": true
+    },
+    "source": "演示设备、价格和排队假设",
+    "waits": {
+      "small": [
+        15,
+        35
+      ],
+      "large": [
+        120,
+        120
+      ]
+    },
+    "goal": "finish",
+    "checked": 24,
+    "stats": {
+      "fresh": 0,
+      "cached": 6,
+      "warnings": []
+    },
+    "generated_at": "2026-12-12T16:40:11+08:00",
+    "ready_now": false,
+    "work": 60,
+    "minutes": 240,
+    "budget": 60,
+    "pickup": 10
+  },
+  "early": {
+    "best": {
+      "batches": [
+        {
+          "part": 3,
+          "device": "small",
+          "start": 47,
+          "end": 63,
+          "earliest": 43,
+          "cost": 1.81,
+          "loads": [
+            2
+          ],
+          "sha256": "35d855ee2df7b2ad4c861eed2dfc5ab0824083d90efe21037998d457d5c45cd8",
+          "seconds": 954
+        },
+        {
+          "part": 2,
+          "device": "large",
+          "start": 70,
+          "end": 82,
+          "earliest": 47,
+          "cost": 2.31,
+          "loads": [
+            2
+          ],
+          "sha256": "6e6421ee583e5b5a6e8d03b6fd01e3ac142acbfa1b20fd946cad5a1fcf688c9e",
+          "seconds": 673
+        },
+        {
+          "part": 1,
+          "device": "large",
+          "start": 87,
+          "end": 177,
+          "earliest": 142,
+          "cost": 19.26,
+          "loads": [
+            2
+          ],
+          "sha256": "186f47afdb16537f79ccf63649e62f45b93e04e9b859f0c799e5875c4c998064",
+          "seconds": 5407
+        }
+      ],
+      "kit": 92,
+      "full": 187,
+      "finish": 187,
+      "cost": 23.38,
+      "kit_min": 57,
+      "full_min": 152,
+      "on_time": true,
+      "affordable": true,
+      "in_order": false
+    },
+    "baseline": {
+      "batches": [
+        {
+          "part": 2,
+          "device": "small",
+          "start": 47,
+          "end": 62,
+          "earliest": 42,
+          "cost": 1.59,
+          "loads": [
+            2
+          ]
+        },
+        {
+          "part": 3,
+          "device": "small",
+          "start": 67,
+          "end": 83,
+          "earliest": 63,
+          "cost": 1.81,
+          "loads": [
+            2
+          ]
+        },
+        {
+          "part": 1,
+          "device": "large",
+          "start": 70,
+          "end": 161,
+          "earliest": 126,
+          "cost": 19.26,
+          "loads": [
+            2
+          ]
+        }
+      ],
+      "kit": 93,
+      "full": 171,
+      "finish": 171,
+      "cost": 22.66,
+      "kit_min": 73,
+      "full_min": 136,
+      "on_time": true,
+      "affordable": true,
+      "in_order": true
+    },
+    "fastest": {
+      "batches": [
+        {
+          "part": 2,
+          "device": "small",
+          "start": 47,
+          "end": 62,
+          "earliest": 42,
+          "cost": 1.59,
+          "loads": [
+            2
+          ]
+        },
+        {
+          "part": 3,
+          "device": "small",
+          "start": 67,
+          "end": 83,
+          "earliest": 63,
+          "cost": 1.81,
+          "loads": [
+            2
+          ]
+        },
+        {
+          "part": 1,
+          "device": "large",
+          "start": 70,
+          "end": 161,
+          "earliest": 126,
+          "cost": 19.26,
+          "loads": [
+            2
+          ]
+        }
+      ],
+      "kit": 93,
+      "full": 171,
+      "finish": 171,
+      "cost": 22.66,
+      "kit_min": 73,
+      "full_min": 136,
+      "on_time": true,
+      "affordable": true,
+      "in_order": true
+    },
+    "source": "演示设备、价格和排队假设",
+    "waits": {
+      "small": [
+        15,
+        35
+      ],
+      "large": [
+        20,
+        55
+      ]
+    },
+    "goal": "kit",
+    "checked": 24,
+    "stats": {
+      "fresh": 0,
+      "cached": 6,
+      "warnings": []
+    },
+    "generated_at": "2026-12-12T16:40:11+08:00",
+    "ready_now": false,
+    "work": 60,
+    "minutes": 240,
+    "budget": 60,
+    "pickup": 10
+  },
+  "urgent": {
+    "best": {
+      "batches": [
+        {
+          "part": 2,
+          "device": "small",
+          "start": 47,
+          "end": 62,
+          "earliest": 42,
+          "cost": 1.59,
+          "loads": [
+            2
+          ],
+          "sha256": "6e6421ee583e5b5a6e8d03b6fd01e3ac142acbfa1b20fd946cad5a1fcf688c9e",
+          "seconds": 862
+        },
+        {
+          "part": 3,
+          "device": "small",
+          "start": 67,
+          "end": 83,
+          "earliest": 63,
+          "cost": 1.81,
+          "loads": [
+            2
+          ],
+          "sha256": "35d855ee2df7b2ad4c861eed2dfc5ab0824083d90efe21037998d457d5c45cd8",
+          "seconds": 954
+        },
+        {
+          "part": 1,
+          "device": "large",
+          "start": 70,
+          "end": 161,
+          "earliest": 126,
+          "cost": 19.26,
+          "loads": [
+            2
+          ],
+          "sha256": "186f47afdb16537f79ccf63649e62f45b93e04e9b859f0c799e5875c4c998064",
+          "seconds": 5407
+        }
+      ],
+      "kit": 93,
+      "full": 171,
+      "finish": 171,
+      "cost": 22.66,
+      "kit_min": 73,
+      "full_min": 136,
+      "on_time": false,
+      "affordable": true,
+      "in_order": true
+    },
+    "baseline": {
+      "batches": [
+        {
+          "part": 2,
+          "device": "small",
+          "start": 47,
+          "end": 62,
+          "earliest": 42,
+          "cost": 1.59,
+          "loads": [
+            2
+          ],
+          "sha256": "6e6421ee583e5b5a6e8d03b6fd01e3ac142acbfa1b20fd946cad5a1fcf688c9e",
+          "seconds": 862
+        },
+        {
+          "part": 3,
+          "device": "small",
+          "start": 67,
+          "end": 83,
+          "earliest": 63,
+          "cost": 1.81,
+          "loads": [
+            2
+          ],
+          "sha256": "35d855ee2df7b2ad4c861eed2dfc5ab0824083d90efe21037998d457d5c45cd8",
+          "seconds": 954
+        },
+        {
+          "part": 1,
+          "device": "large",
+          "start": 70,
+          "end": 161,
+          "earliest": 126,
+          "cost": 19.26,
+          "loads": [
+            2
+          ],
+          "sha256": "186f47afdb16537f79ccf63649e62f45b93e04e9b859f0c799e5875c4c998064",
+          "seconds": 5407
+        }
+      ],
+      "kit": 93,
+      "full": 171,
+      "finish": 171,
+      "cost": 22.66,
+      "kit_min": 73,
+      "full_min": 136,
+      "on_time": false,
+      "affordable": true,
+      "in_order": true
+    },
+    "fastest": {
+      "batches": [
+        {
+          "part": 2,
+          "device": "small",
+          "start": 47,
+          "end": 62,
+          "earliest": 42,
+          "cost": 1.59,
+          "loads": [
+            2
+          ],
+          "sha256": "6e6421ee583e5b5a6e8d03b6fd01e3ac142acbfa1b20fd946cad5a1fcf688c9e",
+          "seconds": 862
+        },
+        {
+          "part": 3,
+          "device": "small",
+          "start": 67,
+          "end": 83,
+          "earliest": 63,
+          "cost": 1.81,
+          "loads": [
+            2
+          ],
+          "sha256": "35d855ee2df7b2ad4c861eed2dfc5ab0824083d90efe21037998d457d5c45cd8",
+          "seconds": 954
+        },
+        {
+          "part": 1,
+          "device": "large",
+          "start": 70,
+          "end": 161,
+          "earliest": 126,
+          "cost": 19.26,
+          "loads": [
+            2
+          ],
+          "sha256": "186f47afdb16537f79ccf63649e62f45b93e04e9b859f0c799e5875c4c998064",
+          "seconds": 5407
+        }
+      ],
+      "kit": 93,
+      "full": 171,
+      "finish": 171,
+      "cost": 22.66,
+      "kit_min": 73,
+      "full_min": 136,
+      "on_time": false,
+      "affordable": true,
+      "in_order": true
+    },
+    "source": "演示设备、价格和排队假设",
+    "waits": {
+      "small": [
+        15,
+        35
+      ],
+      "large": [
+        20,
+        55
+      ]
+    },
+    "goal": "kit",
+    "checked": 24,
+    "stats": {
+      "fresh": 0,
+      "cached": 6,
+      "warnings": []
+    },
+    "generated_at": "2026-12-12T16:40:11+08:00",
+    "ready_now": false,
+    "work": 60,
+    "minutes": 120,
+    "budget": 60,
+    "pickup": 10
+  },
+  "short": {
+    "best": {
+      "batches": [
+        {
+          "part": 2,
+          "device": "small",
+          "start": 47,
+          "end": 62,
+          "earliest": 42,
+          "cost": 1.59,
+          "loads": [
+            2
+          ],
+          "sha256": "6e6421ee583e5b5a6e8d03b6fd01e3ac142acbfa1b20fd946cad5a1fcf688c9e",
+          "seconds": 862
+        },
+        {
+          "part": 3,
+          "device": "small",
+          "start": 67,
+          "end": 83,
+          "earliest": 63,
+          "cost": 1.81,
+          "loads": [
+            2
+          ],
+          "sha256": "35d855ee2df7b2ad4c861eed2dfc5ab0824083d90efe21037998d457d5c45cd8",
+          "seconds": 954
+        },
+        {
+          "part": 1,
+          "device": "small",
+          "start": 88,
+          "end": 207,
+          "earliest": 187,
+          "cost": 13.66,
+          "loads": [
+            2
+          ],
+          "sha256": "186f47afdb16537f79ccf63649e62f45b93e04e9b859f0c799e5875c4c998064",
+          "seconds": 7136
+        }
+      ],
+      "kit": 93,
+      "full": 217,
+      "finish": 217,
+      "cost": 17.06,
+      "kit_min": 73,
+      "full_min": 197,
+      "on_time": false,
+      "affordable": false,
+      "in_order": false
+    },
+    "baseline": {
+      "batches": [
+        {
+          "part": 1,
+          "device": "small",
+          "start": 47,
+          "end": 166,
+          "earliest": 146,
+          "cost": 13.66,
+          "loads": [
+            2
+          ]
+        },
+        {
+          "part": 2,
+          "device": "small",
+          "start": 171,
+          "end": 186,
+          "earliest": 166,
+          "cost": 1.59,
+          "loads": [
+            2
+          ]
+        },
+        {
+          "part": 3,
+          "device": "small",
+          "start": 191,
+          "end": 207,
+          "earliest": 187,
+          "cost": 1.81,
+          "loads": [
+            2
+          ]
+        }
+      ],
+      "kit": 217,
+      "full": 217,
+      "finish": 277,
+      "cost": 17.06,
+      "kit_min": 197,
+      "full_min": 197,
+      "on_time": false,
+      "affordable": false,
+      "in_order": true
+    },
+    "fastest": {
+      "batches": [
+        {
+          "part": 2,
+          "device": "small",
+          "start": 47,
+          "end": 62,
+          "earliest": 42,
+          "cost": 1.59,
+          "loads": [
+            2
+          ],
+          "sha256": "6e6421ee583e5b5a6e8d03b6fd01e3ac142acbfa1b20fd946cad5a1fcf688c9e",
+          "seconds": 862
+        },
+        {
+          "part": 3,
+          "device": "small",
+          "start": 67,
+          "end": 83,
+          "earliest": 63,
+          "cost": 1.81,
+          "loads": [
+            2
+          ],
+          "sha256": "35d855ee2df7b2ad4c861eed2dfc5ab0824083d90efe21037998d457d5c45cd8",
+          "seconds": 954
+        },
+        {
+          "part": 1,
+          "device": "small",
+          "start": 88,
+          "end": 207,
+          "earliest": 187,
+          "cost": 13.66,
+          "loads": [
+            2
+          ],
+          "sha256": "186f47afdb16537f79ccf63649e62f45b93e04e9b859f0c799e5875c4c998064",
+          "seconds": 7136
+        }
+      ],
+      "kit": 93,
+      "full": 217,
+      "finish": 217,
+      "cost": 17.06,
+      "kit_min": 73,
+      "full_min": 197,
+      "on_time": false,
+      "affordable": false,
+      "in_order": false
+    },
+    "source": "演示设备、价格和排队假设",
+    "waits": {
+      "small": [
+        15,
+        35
+      ],
+      "large": [
+        20,
+        55
+      ]
+    },
+    "goal": "kit",
+    "checked": 24,
+    "stats": {
+      "fresh": 0,
+      "cached": 6,
+      "warnings": []
+    },
+    "generated_at": "2026-12-12T16:40:11+08:00",
+    "ready_now": false,
+    "work": 60,
+    "minutes": 120,
+    "budget": 10,
+    "pickup": 10
+  },
+  "agent": {
+    "changes": {
+      "goal": "finish",
+      "wait_b": 20,
+      "minutes": 180,
+      "off_b": false,
+      "done": [
+        2
+      ]
+    },
+    "model": "deepseek-flash"
+  },
+  "updated": {
+    "best": {
+      "batches": [
+        {
+          "part": 3,
+          "device": "small",
+          "start": 47,
+          "end": 63,
+          "earliest": 43,
+          "cost": 1.81,
+          "loads": [
+            2
+          ],
+          "sha256": "35d855ee2df7b2ad4c861eed2dfc5ab0824083d90efe21037998d457d5c45cd8",
+          "seconds": 954
+        },
+        {
+          "part": 1,
+          "device": "large",
+          "start": 35,
+          "end": 126,
+          "earliest": 126,
+          "cost": 19.26,
+          "loads": [
+            2
+          ],
+          "sha256": "186f47afdb16537f79ccf63649e62f45b93e04e9b859f0c799e5875c4c998064",
+          "seconds": 5407
+        }
+      ],
+      "kit": 73,
+      "full": 136,
+      "finish": 136,
+      "cost": 21.07,
+      "kit_min": 53,
+      "full_min": 136,
+      "on_time": true,
+      "affordable": true,
+      "in_order": true
+    },
+    "baseline": {
+      "batches": [
+        {
+          "part": 3,
+          "device": "small",
+          "start": 47,
+          "end": 63,
+          "earliest": 43,
+          "cost": 1.81,
+          "loads": [
+            2
+          ],
+          "sha256": "35d855ee2df7b2ad4c861eed2dfc5ab0824083d90efe21037998d457d5c45cd8",
+          "seconds": 954
+        },
+        {
+          "part": 1,
+          "device": "large",
+          "start": 35,
+          "end": 126,
+          "earliest": 126,
+          "cost": 19.26,
+          "loads": [
+            2
+          ],
+          "sha256": "186f47afdb16537f79ccf63649e62f45b93e04e9b859f0c799e5875c4c998064",
+          "seconds": 5407
+        }
+      ],
+      "kit": 73,
+      "full": 136,
+      "finish": 136,
+      "cost": 21.07,
+      "kit_min": 53,
+      "full_min": 136,
+      "on_time": true,
+      "affordable": true,
+      "in_order": true
+    },
+    "fastest": {
+      "batches": [
+        {
+          "part": 3,
+          "device": "small",
+          "start": 47,
+          "end": 63,
+          "earliest": 43,
+          "cost": 1.81,
+          "loads": [
+            2
+          ],
+          "sha256": "35d855ee2df7b2ad4c861eed2dfc5ab0824083d90efe21037998d457d5c45cd8",
+          "seconds": 954
+        },
+        {
+          "part": 1,
+          "device": "large",
+          "start": 35,
+          "end": 126,
+          "earliest": 126,
+          "cost": 19.26,
+          "loads": [
+            2
+          ],
+          "sha256": "186f47afdb16537f79ccf63649e62f45b93e04e9b859f0c799e5875c4c998064",
+          "seconds": 5407
+        }
+      ],
+      "kit": 73,
+      "full": 136,
+      "finish": 136,
+      "cost": 21.07,
+      "kit_min": 53,
+      "full_min": 136,
+      "on_time": true,
+      "affordable": true,
+      "in_order": true
+    },
+    "source": "演示设备、价格和排队假设",
+    "waits": {
+      "small": [
+        15,
+        35
+      ],
+      "large": [
+        20,
+        20
+      ]
+    },
+    "goal": "finish",
+    "checked": 6,
+    "stats": {
+      "fresh": 0,
+      "cached": 4,
+      "warnings": []
+    },
+    "generated_at": "2026-12-12T16:40:12+08:00",
+    "ready_now": false,
+    "work": 60,
+    "minutes": 180,
+    "budget": 60,
+    "pickup": 10
+  },
+  "upload": {
+    "best": {
+      "batches": [
+        {
+          "part": 1,
+          "device": "small",
+          "start": 47,
+          "end": 54,
+          "earliest": 34,
+          "cost": 0.77,
+          "loads": [
+            1
+          ],
+          "sha256": "d47ea2c49fe22c16749e1ee5473deaf0d8303413e553890c1497f67129c070eb",
+          "seconds": 420
+        },
+        {
+          "part": 3,
+          "device": "small",
+          "start": 59,
+          "end": 67,
+          "earliest": 47,
+          "cost": 0.79,
+          "loads": [
+            1
+          ],
+          "sha256": "6e6421ee583e5b5a6e8d03b6fd01e3ac142acbfa1b20fd946cad5a1fcf688c9e",
+          "seconds": 431
+        },
+        {
+          "part": 2,
+          "device": "small",
+          "start": 72,
+          "end": 96,
+          "earliest": 76,
+          "cost": 2.76,
+          "loads": [
+            3
+          ],
+          "sha256": "35d855ee2df7b2ad4c861eed2dfc5ab0824083d90efe21037998d457d5c45cd8",
+          "seconds": 1462
+        }
+      ],
+      "kit": 77,
+      "full": 106,
+      "finish": 137,
+      "cost": 4.32,
+      "kit_min": 57,
+      "full_min": 86,
+      "on_time": true,
+      "affordable": true,
+      "in_order": false
+    },
+    "baseline": {
+      "batches": [
+        {
+          "part": 1,
+          "device": "small",
+          "start": 47,
+          "end": 54,
+          "earliest": 34,
+          "cost": 0.77,
+          "loads": [
+            1
+          ]
+        },
+        {
+          "part": 3,
+          "device": "small",
+          "start": 59,
+          "end": 67,
+          "earliest": 47,
+          "cost": 0.79,
+          "loads": [
+            1
+          ]
+        },
+        {
+          "part": 2,
+          "device": "large",
+          "start": 70,
+          "end": 89,
+          "earliest": 54,
+          "cost": 3.96,
+          "loads": [
+            3
+          ]
+        }
+      ],
+      "kit": 77,
+      "full": 99,
+      "finish": 137,
+      "cost": 5.52,
+      "kit_min": 57,
+      "full_min": 64,
+      "on_time": true,
+      "affordable": true,
+      "in_order": true
+    },
+    "fastest": {
+      "batches": [
+        {
+          "part": 3,
+          "device": "small",
+          "start": 47,
+          "end": 55,
+          "earliest": 35,
+          "cost": 0.79,
+          "loads": [
+            1
+          ]
+        },
+        {
+          "part": 2,
+          "device": "small",
+          "start": 60,
+          "end": 84,
+          "earliest": 64,
+          "cost": 2.76,
+          "loads": [
+            3
+          ]
+        },
+        {
+          "part": 1,
+          "device": "large",
+          "start": 70,
+          "end": 76,
+          "earliest": 41,
+          "cost": 1.12,
+          "loads": [
+            1
+          ]
+        }
+      ],
+      "kit": 86,
+      "full": 94,
+      "finish": 146,
+      "cost": 4.67,
+      "kit_min": 51,
+      "full_min": 74,
+      "on_time": true,
+      "affordable": true,
+      "in_order": false
+    },
+    "source": "演示设备、价格和排队假设",
+    "waits": {
+      "small": [
+        15,
+        35
+      ],
+      "large": [
+        20,
+        55
+      ]
+    },
+    "goal": "finish",
+    "checked": 24,
+    "stats": {
+      "fresh": 6,
+      "cached": 0,
+      "warnings": []
+    },
+    "generated_at": "2026-12-12T16:40:13+08:00",
+    "ready_now": false,
+    "work": 60,
+    "minutes": 240,
+    "budget": 60,
+    "pickup": 10
+  },
+  "wait58": {
+    "best": {
+      "batches": [
+        {
+          "part": 2,
+          "device": "small",
+          "start": 70,
+          "end": 85,
+          "earliest": 85,
+          "cost": 1.59,
+          "loads": [
+            2
+          ],
+          "sha256": "6e6421ee583e5b5a6e8d03b6fd01e3ac142acbfa1b20fd946cad5a1fcf688c9e",
+          "seconds": 862
+        },
+        {
+          "part": 3,
+          "device": "small",
+          "start": 90,
+          "end": 106,
+          "earliest": 106,
+          "cost": 1.81,
+          "loads": [
+            2
+          ],
+          "sha256": "35d855ee2df7b2ad4c861eed2dfc5ab0824083d90efe21037998d457d5c45cd8",
+          "seconds": 954
+        },
+        {
+          "part": 1,
+          "device": "small",
+          "start": 111,
+          "end": 230,
+          "earliest": 230,
+          "cost": 13.66,
+          "loads": [
+            2
+          ],
+          "sha256": "186f47afdb16537f79ccf63649e62f45b93e04e9b859f0c799e5875c4c998064",
+          "seconds": 7136
+        }
+      ],
+      "kit": 116,
+      "full": 240,
+      "finish": 240,
+      "cost": 17.06,
+      "kit_min": 116,
+      "full_min": 240,
+      "on_time": true,
+      "affordable": true,
+      "in_order": false
+    },
+    "baseline": {
+      "batches": [
+        {
+          "part": 1,
+          "device": "small",
+          "start": 70,
+          "end": 189,
+          "earliest": 189,
+          "cost": 13.66,
+          "loads": [
+            2
+          ]
+        },
+        {
+          "part": 2,
+          "device": "small",
+          "start": 194,
+          "end": 209,
+          "earliest": 209,
+          "cost": 1.59,
+          "loads": [
+            2
+          ]
+        },
+        {
+          "part": 3,
+          "device": "small",
+          "start": 214,
+          "end": 230,
+          "earliest": 230,
+          "cost": 1.81,
+          "loads": [
+            2
+          ]
+        }
+      ],
+      "kit": 240,
+      "full": 240,
+      "finish": 300,
+      "cost": 17.06,
+      "kit_min": 240,
+      "full_min": 240,
+      "on_time": false,
+      "affordable": true,
+      "in_order": true
+    },
+    "fastest": {
+      "batches": [
+        {
+          "part": 2,
+          "device": "small",
+          "start": 70,
+          "end": 85,
+          "earliest": 85,
+          "cost": 1.59,
+          "loads": [
+            2
+          ],
+          "sha256": "6e6421ee583e5b5a6e8d03b6fd01e3ac142acbfa1b20fd946cad5a1fcf688c9e",
+          "seconds": 862
+        },
+        {
+          "part": 3,
+          "device": "small",
+          "start": 90,
+          "end": 106,
+          "earliest": 106,
+          "cost": 1.81,
+          "loads": [
+            2
+          ],
+          "sha256": "35d855ee2df7b2ad4c861eed2dfc5ab0824083d90efe21037998d457d5c45cd8",
+          "seconds": 954
+        },
+        {
+          "part": 1,
+          "device": "small",
+          "start": 111,
+          "end": 230,
+          "earliest": 230,
+          "cost": 13.66,
+          "loads": [
+            2
+          ],
+          "sha256": "186f47afdb16537f79ccf63649e62f45b93e04e9b859f0c799e5875c4c998064",
+          "seconds": 7136
+        }
+      ],
+      "kit": 116,
+      "full": 240,
+      "finish": 240,
+      "cost": 17.06,
+      "kit_min": 116,
+      "full_min": 240,
+      "on_time": true,
+      "affordable": true,
+      "in_order": false
+    },
+    "source": "演示设备、价格和排队假设",
+    "waits": {
+      "small": [
+        58,
+        58
+      ]
+    },
+    "goal": "finish",
+    "checked": 6,
+    "stats": {
+      "fresh": 0,
+      "cached": 3,
+      "warnings": []
+    },
+    "generated_at": "2026-12-12T16:42:23+08:00",
+    "ready_now": false,
+    "work": 60,
+    "minutes": 240,
+    "budget": 60,
+    "pickup": 10
+  },
+  "wait59": {
+    "best": {
+      "batches": [
+        {
+          "part": 2,
+          "device": "small",
+          "start": 71,
+          "end": 86,
+          "earliest": 86,
+          "cost": 1.59,
+          "loads": [
+            2
+          ],
+          "sha256": "6e6421ee583e5b5a6e8d03b6fd01e3ac142acbfa1b20fd946cad5a1fcf688c9e",
+          "seconds": 862
+        },
+        {
+          "part": 3,
+          "device": "small",
+          "start": 91,
+          "end": 107,
+          "earliest": 107,
+          "cost": 1.81,
+          "loads": [
+            2
+          ],
+          "sha256": "35d855ee2df7b2ad4c861eed2dfc5ab0824083d90efe21037998d457d5c45cd8",
+          "seconds": 954
+        },
+        {
+          "part": 1,
+          "device": "small",
+          "start": 112,
+          "end": 231,
+          "earliest": 231,
+          "cost": 13.66,
+          "loads": [
+            2
+          ],
+          "sha256": "186f47afdb16537f79ccf63649e62f45b93e04e9b859f0c799e5875c4c998064",
+          "seconds": 7136
+        }
+      ],
+      "kit": 117,
+      "full": 241,
+      "finish": 241,
+      "cost": 17.06,
+      "kit_min": 117,
+      "full_min": 241,
+      "on_time": false,
+      "affordable": true,
+      "in_order": false
+    },
+    "baseline": {
+      "batches": [
+        {
+          "part": 1,
+          "device": "small",
+          "start": 71,
+          "end": 190,
+          "earliest": 190,
+          "cost": 13.66,
+          "loads": [
+            2
+          ]
+        },
+        {
+          "part": 2,
+          "device": "small",
+          "start": 195,
+          "end": 210,
+          "earliest": 210,
+          "cost": 1.59,
+          "loads": [
+            2
+          ]
+        },
+        {
+          "part": 3,
+          "device": "small",
+          "start": 215,
+          "end": 231,
+          "earliest": 231,
+          "cost": 1.81,
+          "loads": [
+            2
+          ]
+        }
+      ],
+      "kit": 241,
+      "full": 241,
+      "finish": 301,
+      "cost": 17.06,
+      "kit_min": 241,
+      "full_min": 241,
+      "on_time": false,
+      "affordable": true,
+      "in_order": true
+    },
+    "fastest": {
+      "batches": [
+        {
+          "part": 2,
+          "device": "small",
+          "start": 71,
+          "end": 86,
+          "earliest": 86,
+          "cost": 1.59,
+          "loads": [
+            2
+          ],
+          "sha256": "6e6421ee583e5b5a6e8d03b6fd01e3ac142acbfa1b20fd946cad5a1fcf688c9e",
+          "seconds": 862
+        },
+        {
+          "part": 3,
+          "device": "small",
+          "start": 91,
+          "end": 107,
+          "earliest": 107,
+          "cost": 1.81,
+          "loads": [
+            2
+          ],
+          "sha256": "35d855ee2df7b2ad4c861eed2dfc5ab0824083d90efe21037998d457d5c45cd8",
+          "seconds": 954
+        },
+        {
+          "part": 1,
+          "device": "small",
+          "start": 112,
+          "end": 231,
+          "earliest": 231,
+          "cost": 13.66,
+          "loads": [
+            2
+          ],
+          "sha256": "186f47afdb16537f79ccf63649e62f45b93e04e9b859f0c799e5875c4c998064",
+          "seconds": 7136
+        }
+      ],
+      "kit": 117,
+      "full": 241,
+      "finish": 241,
+      "cost": 17.06,
+      "kit_min": 117,
+      "full_min": 241,
+      "on_time": false,
+      "affordable": true,
+      "in_order": false
+    },
+    "source": "演示设备、价格和排队假设",
+    "waits": {
+      "small": [
+        59,
+        59
+      ]
+    },
+    "goal": "finish",
+    "checked": 6,
+    "stats": {
+      "fresh": 0,
+      "cached": 3,
+      "warnings": []
+    },
+    "generated_at": "2026-12-12T16:42:23+08:00",
+    "ready_now": false,
+    "work": 60,
+    "minutes": 240,
+    "budget": 60,
+    "pickup": 10
+  },
+  "lowCost": {
+    "best": {
+      "batches": [
+        {
+          "part": 2,
+          "device": "small",
+          "start": 47,
+          "end": 62,
+          "earliest": 42,
+          "cost": 1.59,
+          "loads": [
+            2
+          ],
+          "sha256": "6e6421ee583e5b5a6e8d03b6fd01e3ac142acbfa1b20fd946cad5a1fcf688c9e",
+          "seconds": 862
+        },
+        {
+          "part": 3,
+          "device": "small",
+          "start": 67,
+          "end": 83,
+          "earliest": 63,
+          "cost": 1.81,
+          "loads": [
+            2
+          ],
+          "sha256": "35d855ee2df7b2ad4c861eed2dfc5ab0824083d90efe21037998d457d5c45cd8",
+          "seconds": 954
+        },
+        {
+          "part": 1,
+          "device": "small",
+          "start": 88,
+          "end": 207,
+          "earliest": 187,
+          "cost": 13.66,
+          "loads": [
+            2
+          ],
+          "sha256": "186f47afdb16537f79ccf63649e62f45b93e04e9b859f0c799e5875c4c998064",
+          "seconds": 7136
+        }
+      ],
+      "kit": 93,
+      "full": 217,
+      "finish": 217,
+      "cost": 17.06,
+      "kit_min": 73,
+      "full_min": 197,
+      "on_time": true,
+      "affordable": true,
+      "in_order": false
+    },
+    "baseline": {
+      "batches": [
+        {
+          "part": 1,
+          "device": "small",
+          "start": 47,
+          "end": 166,
+          "earliest": 146,
+          "cost": 13.66,
+          "loads": [
+            2
+          ]
+        },
+        {
+          "part": 2,
+          "device": "large",
+          "start": 70,
+          "end": 82,
+          "earliest": 47,
+          "cost": 2.31,
+          "loads": [
+            2
+          ]
+        },
+        {
+          "part": 3,
+          "device": "large",
+          "start": 87,
+          "end": 99,
+          "earliest": 64,
+          "cost": 2.56,
+          "loads": [
+            2
+          ]
+        }
+      ],
+      "kit": 109,
+      "full": 176,
+      "finish": 176,
+      "cost": 18.53,
+      "kit_min": 74,
+      "full_min": 156,
+      "on_time": true,
+      "affordable": true,
+      "in_order": true
+    },
+    "fastest": {
+      "batches": [
+        {
+          "part": 2,
+          "device": "small",
+          "start": 47,
+          "end": 62,
+          "earliest": 42,
+          "cost": 1.59,
+          "loads": [
+            2
+          ]
+        },
+        {
+          "part": 3,
+          "device": "small",
+          "start": 67,
+          "end": 83,
+          "earliest": 63,
+          "cost": 1.81,
+          "loads": [
+            2
+          ]
+        },
+        {
+          "part": 1,
+          "device": "large",
+          "start": 70,
+          "end": 161,
+          "earliest": 126,
+          "cost": 19.26,
+          "loads": [
+            2
+          ]
+        }
+      ],
+      "kit": 93,
+      "full": 171,
+      "finish": 171,
+      "cost": 22.66,
+      "kit_min": 73,
+      "full_min": 136,
+      "on_time": true,
+      "affordable": true,
+      "in_order": true
+    },
+    "source": "演示设备、价格和排队假设",
+    "waits": {
+      "small": [
+        15,
+        35
+      ],
+      "large": [
+        20,
+        55
+      ]
+    },
+    "goal": "cost",
+    "checked": 24,
+    "stats": {
+      "fresh": 0,
+      "cached": 6,
+      "warnings": []
+    },
+    "generated_at": "2026-12-12T16:42:23+08:00",
+    "ready_now": false,
+    "work": 60,
+    "minutes": 240,
+    "budget": 60,
+    "pickup": 10
+  },
+  "longWalk": {
+    "best": {
+      "batches": [
+        {
+          "part": 2,
+          "device": "small",
+          "start": 47,
+          "end": 62,
+          "earliest": 42,
+          "cost": 1.59,
+          "loads": [
+            2
+          ],
+          "sha256": "6e6421ee583e5b5a6e8d03b6fd01e3ac142acbfa1b20fd946cad5a1fcf688c9e",
+          "seconds": 862
+        },
+        {
+          "part": 3,
+          "device": "small",
+          "start": 67,
+          "end": 83,
+          "earliest": 63,
+          "cost": 1.81,
+          "loads": [
+            2
+          ],
+          "sha256": "35d855ee2df7b2ad4c861eed2dfc5ab0824083d90efe21037998d457d5c45cd8",
+          "seconds": 954
+        },
+        {
+          "part": 1,
+          "device": "large",
+          "start": 70,
+          "end": 161,
+          "earliest": 126,
+          "cost": 19.26,
+          "loads": [
+            2
+          ],
+          "sha256": "186f47afdb16537f79ccf63649e62f45b93e04e9b859f0c799e5875c4c998064",
+          "seconds": 5407
+        }
+      ],
+      "kit": 113,
+      "full": 191,
+      "finish": 191,
+      "cost": 22.66,
+      "kit_min": 93,
+      "full_min": 156,
+      "on_time": true,
+      "affordable": true,
+      "in_order": true
+    },
+    "baseline": {
+      "batches": [
+        {
+          "part": 2,
+          "device": "small",
+          "start": 47,
+          "end": 62,
+          "earliest": 42,
+          "cost": 1.59,
+          "loads": [
+            2
+          ],
+          "sha256": "6e6421ee583e5b5a6e8d03b6fd01e3ac142acbfa1b20fd946cad5a1fcf688c9e",
+          "seconds": 862
+        },
+        {
+          "part": 3,
+          "device": "small",
+          "start": 67,
+          "end": 83,
+          "earliest": 63,
+          "cost": 1.81,
+          "loads": [
+            2
+          ],
+          "sha256": "35d855ee2df7b2ad4c861eed2dfc5ab0824083d90efe21037998d457d5c45cd8",
+          "seconds": 954
+        },
+        {
+          "part": 1,
+          "device": "large",
+          "start": 70,
+          "end": 161,
+          "earliest": 126,
+          "cost": 19.26,
+          "loads": [
+            2
+          ],
+          "sha256": "186f47afdb16537f79ccf63649e62f45b93e04e9b859f0c799e5875c4c998064",
+          "seconds": 5407
+        }
+      ],
+      "kit": 113,
+      "full": 191,
+      "finish": 191,
+      "cost": 22.66,
+      "kit_min": 93,
+      "full_min": 156,
+      "on_time": true,
+      "affordable": true,
+      "in_order": true
+    },
+    "fastest": {
+      "batches": [
+        {
+          "part": 2,
+          "device": "small",
+          "start": 47,
+          "end": 62,
+          "earliest": 42,
+          "cost": 1.59,
+          "loads": [
+            2
+          ],
+          "sha256": "6e6421ee583e5b5a6e8d03b6fd01e3ac142acbfa1b20fd946cad5a1fcf688c9e",
+          "seconds": 862
+        },
+        {
+          "part": 3,
+          "device": "small",
+          "start": 67,
+          "end": 83,
+          "earliest": 63,
+          "cost": 1.81,
+          "loads": [
+            2
+          ],
+          "sha256": "35d855ee2df7b2ad4c861eed2dfc5ab0824083d90efe21037998d457d5c45cd8",
+          "seconds": 954
+        },
+        {
+          "part": 1,
+          "device": "large",
+          "start": 70,
+          "end": 161,
+          "earliest": 126,
+          "cost": 19.26,
+          "loads": [
+            2
+          ],
+          "sha256": "186f47afdb16537f79ccf63649e62f45b93e04e9b859f0c799e5875c4c998064",
+          "seconds": 5407
+        }
+      ],
+      "kit": 113,
+      "full": 191,
+      "finish": 191,
+      "cost": 22.66,
+      "kit_min": 93,
+      "full_min": 156,
+      "on_time": true,
+      "affordable": true,
+      "in_order": true
+    },
+    "source": "演示设备、价格和排队假设",
+    "waits": {
+      "small": [
+        15,
+        35
+      ],
+      "large": [
+        20,
+        55
+      ]
+    },
+    "goal": "finish",
+    "checked": 24,
+    "stats": {
+      "fresh": 0,
+      "cached": 6,
+      "warnings": []
+    },
+    "generated_at": "2026-12-12T16:42:23+08:00",
+    "ready_now": false,
+    "work": 60,
+    "minutes": 240,
+    "budget": 60,
+    "pickup": 30
+  },
+  "shorterQueue": {
+    "best": {
+      "batches": [
+        {
+          "part": 2,
+          "device": "large",
+          "start": 35,
+          "end": 47,
+          "earliest": 47,
+          "cost": 2.31,
+          "loads": [
+            2
+          ],
+          "sha256": "6e6421ee583e5b5a6e8d03b6fd01e3ac142acbfa1b20fd946cad5a1fcf688c9e",
+          "seconds": 673
+        },
+        {
+          "part": 3,
+          "device": "large",
+          "start": 52,
+          "end": 64,
+          "earliest": 64,
+          "cost": 2.56,
+          "loads": [
+            2
+          ],
+          "sha256": "35d855ee2df7b2ad4c861eed2dfc5ab0824083d90efe21037998d457d5c45cd8",
+          "seconds": 721
+        },
+        {
+          "part": 1,
+          "device": "large",
+          "start": 69,
+          "end": 159,
+          "earliest": 159,
+          "cost": 19.26,
+          "loads": [
+            2
+          ],
+          "sha256": "186f47afdb16537f79ccf63649e62f45b93e04e9b859f0c799e5875c4c998064",
+          "seconds": 5407
+        }
+      ],
+      "kit": 74,
+      "full": 169,
+      "finish": 169,
+      "cost": 24.13,
+      "kit_min": 74,
+      "full_min": 169,
+      "on_time": true,
+      "affordable": true,
+      "in_order": false
+    },
+    "baseline": {
+      "batches": [
+        {
+          "part": 2,
+          "device": "small",
+          "start": 102,
+          "end": 117,
+          "earliest": 117,
+          "cost": 1.59,
+          "loads": [
+            2
+          ]
+        },
+        {
+          "part": 3,
+          "device": "small",
+          "start": 122,
+          "end": 138,
+          "earliest": 138,
+          "cost": 1.81,
+          "loads": [
+            2
+          ]
+        },
+        {
+          "part": 1,
+          "device": "large",
+          "start": 35,
+          "end": 126,
+          "earliest": 126,
+          "cost": 19.26,
+          "loads": [
+            2
+          ]
+        }
+      ],
+      "kit": 148,
+      "full": 148,
+      "finish": 208,
+      "cost": 22.66,
+      "kit_min": 148,
+      "full_min": 148,
+      "on_time": true,
+      "affordable": true,
+      "in_order": true
+    },
+    "fastest": {
+      "batches": [
+        {
+          "part": 2,
+          "device": "small",
+          "start": 102,
+          "end": 117,
+          "earliest": 117,
+          "cost": 1.59,
+          "loads": [
+            2
+          ]
+        },
+        {
+          "part": 3,
+          "device": "small",
+          "start": 122,
+          "end": 138,
+          "earliest": 138,
+          "cost": 1.81,
+          "loads": [
+            2
+          ]
+        },
+        {
+          "part": 1,
+          "device": "large",
+          "start": 35,
+          "end": 126,
+          "earliest": 126,
+          "cost": 19.26,
+          "loads": [
+            2
+          ]
+        }
+      ],
+      "kit": 148,
+      "full": 148,
+      "finish": 208,
+      "cost": 22.66,
+      "kit_min": 148,
+      "full_min": 148,
+      "on_time": true,
+      "affordable": true,
+      "in_order": true
+    },
+    "source": "演示设备、价格和排队假设",
+    "waits": {
+      "small": [
+        90,
+        90
+      ],
+      "large": [
+        20,
+        20
+      ]
+    },
+    "goal": "finish",
+    "checked": 24,
+    "stats": {
+      "fresh": 0,
+      "cached": 6,
+      "warnings": []
+    },
+    "generated_at": "2026-12-12T16:42:23+08:00",
+    "ready_now": false,
+    "work": 60,
+    "minutes": 240,
+    "budget": 60,
+    "pickup": 10
+  }
+}

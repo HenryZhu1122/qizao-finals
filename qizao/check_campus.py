@@ -25,6 +25,10 @@ def run():
     original = campus_plan(task,snapshot,now)
     assert original["priority_to_check"]==["龙宾楼负一层B115"]
     assert original["delivery_estimate"] is None
+    # 11:40 completion misses the short queue's morning window.
+    kit = campus_plan({**task,"ready_after":{"首批":100,"全量":200}},snapshot,now)
+    assert kit["priority_to_check"]==["学创C101"]
+    assert kit["sites"][1]["windows"][0]["status"]=="closed_before_due"
     assert campus_plan({**task,"color_id":2},snapshot,now)["priority_to_check"]==["学创C101"]
 
     changed = deepcopy(snapshot)

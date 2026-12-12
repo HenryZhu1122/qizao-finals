@@ -156,10 +156,16 @@ def campus_plan(payload, snapshot=None, now=None):
     checkpoints = [{"label":"首批","pieces":first_remaining,"due":anchor+timedelta(minutes=milestone["minutes"])}] if first_remaining else []
     if recovery["remaining"]:
         checkpoints.append({"label":"全量","pieces":recovery["remaining"],"due":anchor+timedelta(minutes=minutes)})
+    ready = payload.get("ready_after",{})
+    if not isinstance(ready,dict) or any(key not in ("首批","全量") or type(v) is not int or
+                                         not 0 <= v <= 1000000 for key,v in ready.items()):
+        raise ValueError("请核对预计完工时间。")
+    starts = {p["label"]:max(now,anchor+timedelta(minutes=ready.get(p["label"],0)))
+              for p in checkpoints}
     rows = []
     for site in snapshot["sites"]:
         name = site["name"]
-        windows = [{"label":p["label"],**pickup_window(site["hours"],now,p["due"],period,pickup_minutes)}
+        windows = [{"label":p["label"],**pickup_window(site["hours"],starts[p["label"]],p["due"],period,pickup_minutes)}
                    for p in checkpoints]
         available = name in color["sites"]
         has_window = all(w["status"] in ("overlap","verify") for w in windows)

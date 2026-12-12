@@ -7,7 +7,7 @@ RUN apt-get update \
     && useradd --create-home qizao
 
 WORKDIR /app
-COPY qizao/server.py qizao/engine.py qizao/campus.py qizao/pla-demo.ini qizao/resources.example.json ./qizao/
+COPY qizao/server.py qizao/engine.py qizao/team.py qizao/campus.py qizao/pla-demo.ini qizao/resources.example.json ./qizao/
 COPY qizao/web ./qizao/web/
 
 USER qizao

@@ -6,20 +6,62 @@
   <title>起造 · 校园工坊交付智能体</title>
   <link href="/style.css" rel="stylesheet">
   <script src="/app.js" defer></script>
+  <script src="/team.js" defer></script>
 </head>
 <body>
   <header class="top"><div class="wrap brand"><strong>起造</strong><span>上海交大 · 校园工坊</span><span id="connection" class="connection">检查切片工具…</span></div></header>
   <main class="wrap">
     <section class="intro">
       <div><p class="eyebrow">上海交通大学 · 校园 3D 打印规划</p>
-      <h1>第一件装不上，余下五件怎么打？</h1>
-      <p>用自己的 STL 规划交付，或用试装框比较改版前后的开口与工期。</p>
+      <h1>先打哪几件，队友能早点开工？</h1>
+      <p>上传一组 STL，算出开工、取齐和联调时间。排队变了，直接告诉起造。</p>
       <div class="start-actions">
-        <button type="button" class="primary" id="try-fit" disabled>用试装框开始</button>
-        <button type="button" class="secondary" id="use-own" disabled>上传自己的 STL</button>
+        <button type="button" class="primary" id="team-demo" disabled>体验交龙校内赛</button>
+        <button type="button" class="secondary" id="team-own" disabled>上传多种 STL</button>
+        <button type="button" class="secondary" id="use-own" disabled>上传单个 STL</button>
+        <button type="button" class="secondary" id="try-fit" disabled>用试装框开始</button>
         <a href="#campus-live-title">查看工坊排队</a>
       </div></div>
-      <div class="scenario"><span>当前模型</span><b id="model-name">内置展示支架</b><small id="source">演示设备与费率</small></div>
+      <div class="scenario"><span id="current-label">当前模型</span><b id="model-name">内置展示支架</b><small id="source">演示设备与费率</small></div>
+    </section>
+    <section id="team" hidden>
+      <div class="panel team-header">
+        <div class="section-head"><h2>队伍零件清单</h2><button type="button" class="secondary" id="team-back">返回单文件规划</button></div>
+        <p id="team-story"></p>
+        <form id="team-form">
+          <div id="team-list"></div>
+          <div class="team-actions">
+            <button type="button" id="team-add" class="secondary">＋ 添加 STL</button>
+            <input id="team-files" type="file" multiple accept=".stl" hidden>
+            <small>最多 5 种、总计 16 件。每份 ≤ 2 MiB、20,000 面，合计 ≤ 2.9 MiB。</small>
+          </div>
+          <div class="team-settings">
+            <label>优先目标<select id="team-goal"><option value="finish">尽早完成联调</option><option value="kit">装配组先开工</option><option value="cost">预算优先</option></select></label>
+            <label>离截止（分）<input id="team-minutes" type="number" value="240" min="1" max="10080" required></label>
+            <label>装配联调（分）<input id="team-work" type="number" value="60" min="0" max="720" required></label>
+            <label>取件路程（分）<input id="team-pickup" type="number" value="10" min="0" max="120" required></label>
+            <label>剩余预算（元）<input id="team-budget" type="number" value="60" min="1" max="10000" required></label>
+          </div>
+          <div class="team-machines">
+            <label>样机 A 还需等（分）<input id="team-wait_a" type="number" min="0" max="1440" placeholder="默认 15–35"></label>
+            <label class="check"><input id="team-off_a" type="checkbox">A 停用</label>
+            <label>样机 B 还需等（分）<input id="team-wait_b" type="number" min="0" max="1440" placeholder="默认 20–55"></label>
+            <label class="check"><input id="team-off_b" type="checkbox">B 停用</label>
+          </div>
+          <small>若已问过工坊，可填具体等待时间。校方公布的排队单数无法直接换算成分钟。只勾选整类都到手的零件，已到手的品类无需重新上传。</small>
+          <button class="primary" id="team-run">比较排盘和联调时间</button>
+        </form>
+      </div>
+      <div class="panel team-agent">
+        <h3>队友有新消息？</h3>
+        <p class="micro" id="team-hint">仅消息和零件名发给模型，确认后才会修改清单。勿输入个人信息。</p>
+        <textarea id="team-text" rows="2" maxlength="400" placeholder="B 能接单了，再等 20 分钟。2 号已经都拿到，还剩 180 分钟，想尽快联调。"></textarea>
+        <div class="team-actions"><button id="team-ask" class="secondary">让智能体整理变更</button>
+          <button type="button" class="quiet" id="team-example">填入示例消息</button></div>
+        <div id="team-draft" aria-live="polite"></div>
+      </div>
+      <p id="team-status" aria-live="polite"></p>
+      <div id="team-result" class="panel" hidden></div>
     </section>
     <section id="trial" class="panel" hidden aria-live="polite">
       <h2 id="trial-title">试装框</h2>
@@ -32,7 +74,7 @@
       <button class="primary" id="trial-next" type="button" hidden>向智能体反馈试装失败</button>
       <button class="secondary" id="trial-pass" type="button" hidden>试装通过，登记首件</button>
     </section>
-    <div class="workspace">
+    <div class="workspace" id="single">
       <section class="panel inputs" aria-labelledby="task">
         <h2 id="task">制作条件</h2>
         <form id="job" inert>
@@ -160,7 +202,7 @@
         <label>取件预留（分）<input type="number" id="campus-pickup" min="1" max="120" step="1" value="15"></label>
       </div>
       <div id="campus-options"></div>
-      <p class="micro">首批和全量限时沿用制作条件。选点依据为校方目录、排队与取件时段。<a href="https://make.sjtu.edu.cn/thdprint/upload" target="_blank" rel="noopener">查看学校原页面</a>，向加工方确认完工时间。</p>
+      <p class="micro">选点依据为校方目录、排队与取件时段。学校按积分计费，样机金额仅作比较。<a href="https://make.sjtu.edu.cn/thdprint/upload" target="_blank" rel="noopener">查看学校原页面</a>，向加工方确认完工时间。</p>
     </section>
     <footer><a href="https://www.si.sjtu.edu.cn/home" target="_blank" rel="noopener">交大学生创新中心</a><span>加工申请在学校服务中完成。</span></footer>
   </main>

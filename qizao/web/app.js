@@ -49,16 +49,19 @@ function refreshColors(previous=$("campus-color").value){
 }
 
 function schoolFields(){
+  if(!$("team").hidden) return teamSchoolFields();
   const {quantity,minutes,milestone,progress} = formInputs();
   return {quantity,minutes,milestone,accepted:progress?.accepted ?? 0};
 }
 
 function schoolRequest(inputs=schoolFields()){
   return {...inputs,deadline_anchor:schoolDeadlineAnchor,material_id:Number($("campus-material").value),
-    color_id:Number($("campus-color").value),period:$("campus-period").value,pickup_minutes:$("campus-pickup").valueAsNumber};
+    color_id:Number($("campus-color").value),period:$("campus-period").value,
+    pickup_minutes:$("team").hidden?$("campus-pickup").valueAsNumber:Math.max(1,teamField("pickup").valueAsNumber)};
 }
 
 function schoolAlternative(planned, site){
+  if(!$("team").hidden) return null;
   const option=site.option;
   if(!Object.keys(option).length) return null;
   const row=make("div","","live-alternative");
@@ -116,7 +119,7 @@ function showSchoolSites(snapshot, planned){
         const overlap=window.from ? `（${campusClock.format(new Date(window.from))} 至 ${campusClock.format(new Date(window.to))}）` : "";
         card.append(make("p",`${window.label}${due?`截止 ${campusClock.format(new Date(due))}`:""} · ${windowLabels[window.status]}${overlap}`,"micro"));
       }
-      if(site.eligible_to_check && planned.remaining){
+      if(site.eligible_to_check && planned.remaining && $("team").hidden){
         const pick = make("button","设为意向取件点","secondary");
         pick.type="button";
         pick.addEventListener("click",()=>{
@@ -151,11 +154,16 @@ async function syncSchool(){
     const response=await fetch("/api/campus");
     const fresh=await response.json();
     if(!response.ok) throw new Error(fresh.error);
+    if(!$("team").hidden && !teamPlan){
+      label.textContent="请先比较排盘，才能按预计打完时间检查校园取件窗口。";
+      showSchoolSites(fresh,null);
+      return;
+    }
     const inputs=schoolFields();
     const key=JSON.stringify(inputs);
     if(key!==schoolTaskKey){
       schoolTaskKey=key;
-      schoolDeadlineAnchor=new Date().toISOString();
+      schoolDeadlineAnchor=$("team").hidden?new Date().toISOString():teamPlan.generated_at;
     }
     const previousMaterial=$("campus-material").value || String(fresh.materials.find(row=>row.name==="PLA")?.id ?? "");
     const previousColor=$("campus-color").value;
@@ -180,6 +188,7 @@ async function syncSchool(){
       invalid="任务条件已改动，请重新规划。";
     }
     showSchoolSites(fresh,planned);
+    if(!$("team").hidden && teamPlan) showTeamSites(planned,invalid);
     campusSnapshot=fresh;
     schoolPlan=planned;
     $("campus-export").disabled=!planned;
@@ -187,6 +196,7 @@ async function syncSchool(){
     label.textContent=`学校数据读取于 ${campusClock.format(new Date(version))} · 页面可见时每分钟复查${invalid?` · ${invalid}`:""}`;
   } catch(error) {
     schoolPlan=null;
+    if(!$("team").hidden && teamPlan) showTeamSites(null,"暂时无法核对学校取件窗口，请联系工坊。");
     $("campus-export").disabled=true;
     $("campus-options").replaceChildren();
     label.textContent=error.message || "无法读取学校数据。";
@@ -194,6 +204,10 @@ async function syncSchool(){
   } finally {
     syncingSchool=false;
     $("campus-refresh").disabled=false;
+    if(schoolRefreshPending) {
+      schoolRefreshPending=false;
+      syncSchool();
+    }
   }
 }
 
@@ -970,6 +984,7 @@ fetch("/api/status").then(async r=>{
   status(error.message,true);
 });
 
+let schoolRefreshPending=false;
 $("campus-refresh").addEventListener("click",syncSchool);
 $("campus-export").addEventListener("click",()=>{
   if(schoolPlan) download(JSON.stringify(schoolPlan,null,2),"application/json","起造-学校选点方案.json");

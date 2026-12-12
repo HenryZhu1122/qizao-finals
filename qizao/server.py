@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 
 from .engine import ROOT, MAX_BYTES, demo_stl, load_resources, plan, preflight, slicer_path
 from .campus import campus_plan, campus_snapshot
+from .team import schedule, team_draft
 
 STATIC = ROOT / "web"
 MAX_BODY = 4 * 1024 * 1024
@@ -264,7 +265,9 @@ class Handler(BaseHTTPRequestHandler):
         self.path = self.path.partition("?")[0]
         resources = {"/":("index.html","text/html"),"/style.css":("style.css","text/css"),
                      "/app.js":("app.js","text/javascript")}
-        if self.path in resources:
+        if self.path == "/team.js":
+            self.send_bytes((STATIC/"team.js").read_bytes(),"text/javascript; charset=utf-8")
+        elif self.path in resources:
             filename,kind = resources[self.path]
             self.send_bytes((STATIC / filename).read_bytes(),kind+"; charset=utf-8")
         elif self.path == "/api/status":
@@ -276,7 +279,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json({"error":str(exc)},503)
         elif self.path == "/sample.stl":
             self.send_bytes(demo_stl(),"model/stl")
-        elif self.path in ("/frame-opening-9mm.stl", "/frame-opening-11mm.stl"):
+        elif self.path in ("/frame-opening-9mm.stl", "/frame-opening-11mm.stl","/spacer.stl"):
             self.send_bytes((STATIC / self.path[1:]).read_bytes(),"model/stl")
         elif self.path == "/api/campus":
             try:
@@ -287,7 +290,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({"error":"找不到这个页面。"},404)
 
     def do_POST(self):
-        if self.path not in ("/api/plan","/api/brief","/api/inspect","/api/agent","/api/campus","/api/revision"):
+        if self.path not in ("/api/plan","/api/brief","/api/inspect","/api/agent","/api/campus","/api/revision","/api/team","/api/team-draft"):
             self.send_json({"error":"找不到这个接口。"},404)
             return
         if self.headers.get_content_type() != "application/json":
@@ -310,6 +313,12 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("请求必须是 JSON 对象。")
             if campus_request:
                 self.send_json(campus_plan(payload))
+                return
+            if self.path == "/api/team":
+                self.send_json(schedule(payload))
+                return
+            if self.path == "/api/team-draft":
+                self.send_json({"changes":team_draft(payload,model_json),"model":os.environ["QIZAO_MODEL_NAME"]})
                 return
             if self.path == "/api/brief":
                 fields = parse_brief(payload.get("brief"))
