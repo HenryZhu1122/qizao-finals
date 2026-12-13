@@ -143,7 +143,7 @@
             <div id="brief-controls" hidden>
               <div id="single-log" class="chat-log" role="log" aria-label="单文件对话"></div>
               <label class="sr-only" for="brief">制作需求或问题</label>
-              <textarea id="brief" maxlength="500" rows="2" placeholder="按下方条件查一下能不能准时交。如果赶不上，首批可以稍晚。"></textarea>
+              <textarea id="brief" maxlength="500" rows="2" placeholder="比如，我有 60 元，四小时后需要拿齐 3 件，赶得上吗？"></textarea>
               <p class="micro">DeepSeek 读取近期对话、条件与测算摘要。不会收到 STL 文件。</p>
               <button type="button" id="ask-agent" class="primary">发送给起造</button>
               <button type="button" id="extract" class="secondary">从文字填写条件</button>
@@ -172,7 +172,8 @@
             <label>预算（元）<input id="budget" type="number" min="0.01" max="10000" step="0.01" value="60" required></label>
             <label>剩余时间（分）<input id="minutes" type="number" min="1" max="10080" step="1" value="260" required></label>
           </div>
-          <button type="button" class="quiet" data-due="minutes">按日期换算截止时间</button>
+          <button type="button" class="primary" id="quick-run" disabled>计算工时和费用</button>
+        <button type="button" class="quiet" data-due="minutes">按日期换算截止时间</button>
           <fieldset>
             <legend>取件与试装</legend>
             <label class="check"><input id="fit" type="checkbox">只先打一件，试装通过再开余盘</label>
@@ -218,7 +219,7 @@
           <li id="step-check">模型预检</li><li id="step-slice">样盘切片</li><li id="step-plan">交付比较</li>
         </ol>
         <p id="notice" aria-live="polite"></p>
-        <div id="result"><div class="empty"><b>先完成 2 件，再交付全部 6 件</b><p>运行内置任务，查看两台设备如何分工、哪几盘能赶上首批期限。</p></div></div>
+        <div id="result"><div class="empty"><b>先确认件数和时间</b><p>可以试算内置支架，也可以上传你自己的模型。</p></div></div>
         <section class="campus-card" aria-labelledby="campus-title">
           <h3 id="campus-title">交大 3D 打印服务</h3>
           <label for="campus-site">意向取件地点

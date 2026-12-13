@@ -255,3 +255,20 @@ body:has(#team:not([hidden]):not(.editing) #team-result:not([hidden])) #desk{dis
 #team-result .team-actions button{padding:9px}
 #team:not(.editing):has(#team-result:not([hidden])){row-gap:16px}
 }
+
+.mode-strip{padding:12px 18px;border:1px solid var(--line);border-radius:14px}
+.part-line>button{padding-inline:4px;white-space:nowrap}
+#comparison{scroll-margin-top:35px}
+.results .brief-pane{padding:20px;margin:22px 0 14px}
+#result .empty{min-height:0;padding:18px;color:#474854;font-size:16px}
+#result .empty p{margin:6px 0}
+#quick-run{display:block;margin:14px 0 18px;width:100%}
+#job>.fields{margin-bottom:9px}
+.results #result:not(:has(.empty))+#quick-run{display:none}
+#mesh-check svg{max-height:120px}
+#quick-run:disabled{opacity:.55}
+#chat-jump{bottom:12px}
+#single:has(#result .empty) .campus-card{display:none}
+body:has(#team-replacement:not([hidden])):has(#team:not([hidden])) #chat-jump{display:none}
+@media(min-width:981px){.workspace{grid-template-columns:minmax(400px,1fr) minmax(0,1.6fr)}}
+@media(max-width:760px){.mode-strip{padding:12px}.case-name{font-size:12px;letter-spacing:0}.results .brief-pane{padding:14px}}

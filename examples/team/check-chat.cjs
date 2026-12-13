@@ -29,7 +29,8 @@ const path=require("node:path");
   try{
     await p.goto(process.argv[2]||"http://127.0.0.1:8796/");
     const start=await act("team-demo","team");
-    await el("chat-jump").click();
+    if (await el("chat-jump").isVisible()) await el("chat-jump").click();
+    await el("team-text").waitFor();
     const why=await say("为什么要先打定位框和垫块？和清单顺序相比具体能省多少时间？");
     assert.ok(why.answer && !Object.keys(why.changes).length);
     assert.match(why.answer,/60|一小时|1小时|124/);

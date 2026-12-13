@@ -351,6 +351,7 @@ function workflow(stage, slices = "") {
 
 function syncRun() {
   $("run").disabled=busy||!slicerReady||!checkedModel;
+  $("quick-run").disabled=$("run").disabled;
   $("disrupt").disabled=$("delay-demo").disabled=$("run").disabled;
   $("unit").disabled=busy||!$("file").files.length;
 }
@@ -470,8 +471,8 @@ function renderPlate(route, size) {
 function metrics(route, plan) {
   const row = make("div","","metrics");
   const entries = [];
-  if(plan.input.milestone) entries.push(["首批交付上界",route.first_upper,"分钟"]);
-  entries.push(["全部交付上界",route.upper_minutes,"分钟"],["总费用估算",decimal(route.cost),"元"]);
+  if(plan.input.milestone) entries.push(["预计首批打完",route.first_upper,"分钟"]);
+  entries.push(["预计最晚打完",route.upper_minutes,"分钟"],["总费用估算",decimal(route.cost),"元"]);
   for(const [label,value,unit] of entries){
     const cell = make("div","","metric");
     const number = make("b",String(value));
@@ -552,7 +553,7 @@ function routesTable(plan, previous){
   section.append(make("h3","比较路线"));
   const table = make("div","","comparison-list");
   const head = make("div","","comparison-header comparison-row");
-  head.append(make("span","加工路线"),make("span","全量上界"),make("span","费用"));
+  head.append(make("span","加工路线"),make("span","最晚打完"),make("span","费用"));
   table.append(head);
   const ordered = [...plan.routes].sort((a,b) =>
     (b.id===plan.recommended)-(a.id===plan.recommended) ||
@@ -595,7 +596,7 @@ function fitNote(route,minutes){
   const first=route.tracks[0].batches[0], diff=route.fit_comparison;
   const text="首盘只打 1 件，预计第 "+first.earliest_end+"–"+first.latest_end+" 分钟完成。预留 "+minutes+" 分钟试装，人工确认通过后再开余盘。";
   if(!diff) return text;
-  return text+" 同机直接排满首盘会打 "+diff.bulk_first+" 件。试装前少打 "+diff.held_back+" 件，全量上界"+
+  return text+" 同机直接排满首盘会打 "+diff.bulk_first+" 件。试装前少打 "+diff.held_back+" 件，最晚打完"+
     (diff.extra_minutes>=0?"增加 ":"缩短 ")+Math.abs(diff.extra_minutes)+" 分钟，费用"+
     (diff.extra_cost===0?"不变。":(diff.extra_cost>0?"增加":"减少")+" ¥"+decimal(Math.abs(diff.extra_cost))+"。");
 }
@@ -605,11 +606,11 @@ function render(plan, previous) {
   const rec = plan.routes.find(x=>x.id===plan.recommended);
   const active = plan.routes.find(x=>x.id===selected);
   const result = make("section","","recommend"+(rec||plan.completed?"":" warn"));
-  result.append(make("b",plan.completed ? "全部件数已验收" : rec?`推荐核对 ${rec.name}`:"当前已测路线无法覆盖全部约束"));
+  result.append(make("b",plan.completed ? "全部件数已验收" : rec?`建议选择 ${rec.name}`:"目前的时间或预算不够"));
   result.append(make("p",plan.completed
     ? `已记录 ${plan.input.quantity} 件和实际花费 ¥${decimal(plan.input.progress.spent)}，无需安排新样盘。`
     : rec
-    ? `覆盖设定的排队上界。全量期限余量 ${plan.input.minutes-rec.upper_minutes} 分钟，预算余量 ¥${decimal(plan.input.budget-rec.cost)}。`
+    ? `按最长等待时间估算，距截止还剩 ${plan.input.minutes-rec.upper_minutes} 分钟，预算还剩 ¥${decimal(plan.input.budget-rec.cost)}。`
     : "查看需要延长的期限或增加的预算，确认后可以复算。"));
   if(active && plan.input.fit_minutes) result.append(make("p",fitNote(active,plan.input.fit_minutes)));
   if(rec && plan.input.milestone){
@@ -751,7 +752,7 @@ function status(text,error=false) {
 function setBusy(value) {
   busy=value;
   $("upload-all").disabled=$("try-fit").disabled=$("use-own").disabled=$("trial-next").disabled=$("trial-pass").disabled=value;
-  for(const control of document.querySelectorAll("#job input,#job button,#job textarea,#job select")) control.disabled=value;
+  for(const control of document.querySelectorAll("#job input,#job button,#job textarea,#job select,.brief-pane :is(button,input,select,textarea)")) control.disabled=value;
   syncMilestone();
   syncRun();
   $("export").disabled=$("handoff").disabled=value || !current || inputsChanged();
@@ -772,6 +773,12 @@ $("file").addEventListener("change",()=>{
   singleChat.clear();
   $("brief").value="";
   clearTrial();
+  current=lastInputs=lastFile=selected=null;
+  history=[];
+  $("export").disabled=$("handoff").disabled=true;
+  $("manual-fit").hidden=true;
+  $("result").replaceChildren(make("div","核对件数、时间和预算后，就能计算工时。","empty"));
+  status("");workflow(0);
   const f = $("file").files[0];
   $("file-name").textContent = f ? `自选模型 · ${f.name}` : "当前使用内置展示支架";
   inspectUpload();
@@ -806,7 +813,7 @@ function acceptPlan(plan, fields, file){
     $("trial-note").textContent=openingLabel(plan.mesh.opening)+" "+fitNote(plan.routes.find(r=>r.id===plan.recommended),plan.input.fit_minutes);
     $("trial-next").hidden=$("trial-pass").hidden=false;
     $("trial").scrollIntoView({block:"start"});
-  } else if(window.innerWidth<851) $("comparison").scrollIntoView({block:"start"});
+  } else $("comparison").scrollIntoView({block:"start"});
 }
 
 $("job").addEventListener("submit",async event=>{
@@ -1042,7 +1049,7 @@ $("ask-agent").addEventListener("click",async()=>{
     const toolText=feedback.textContent.replace(prefix,"");
     const reply=result.plan ? (result.plan.recommended?
       "已重算。"+result.plan.routes.filter(r=>r.id===result.plan.recommended).map(r=>
-        r.name+"，全量上界 "+r.upper_minutes+" 分钟，合计 ¥"+decimal(r.cost)+"。").join(""):toolText)
+        r.name+"，最晚打完 "+r.upper_minutes+" 分钟，合计 ¥"+decimal(r.cost)+"。").join(""):toolText)
       : result.tool==="inspect_model" || result.update || result.tool==="campus_service" ? toolText : result.answer || toolText;
     const actions={explain:"方案解读",revise_fit:"换版",plan_delivery:"排程",update_progress:"进度",inspect_model:"预检",campus_service:"取件",clarify:"核对"};
     singleChat.add("assistant",reply,result.model+" · "+(actions[result.tool]||"分析"));
@@ -1066,7 +1073,7 @@ fetch("/api/status").then(async r=>{
   $("connection").classList.toggle("ready",slicer_ready);
   $("upload-all").disabled=false;
   $("model-status").textContent=model_ready
-    ? "模型 API 已配置，点击下方按钮发起调用。"
+    ? "可以直接问工时，或用一句话填写打印要求。"
     : "模型 API 未配置，当前可手动填写条件并运行切片。";
   $("brief-controls").hidden=!model_ready;
   if(model_ready){

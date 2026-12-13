@@ -30,7 +30,7 @@ function routeFiles(files){
   target.files=transfer.files;
   target.dispatchEvent(new Event("change",{bubbles:true}));
   $("drop-note").textContent="已载入 "+files.length+" 份文件。请在工作台确认单位、件数和截止时间。";
-  if(!multi)$("desk").scrollIntoView();
+  if(!multi)window.scrollTo(0,0);
 }
 $("upload-all").onclick=()=>$("unified").click();
 $("unified").onchange=e=>{routeFiles([...e.target.files]);e.target.value=""};
@@ -208,4 +208,14 @@ $("team-back").before(backToPlan);
 const job=$("job");
 job.querySelector(".brief-pane").before(job.querySelector(".fields"),job.querySelector("[data-due]"));
 $("run").before(job.querySelector(".adjust"));
-job.append(job.querySelector(".brief-pane"));
+const assistantPane=job.querySelector(".brief-pane");
+$("result").after(assistantPane);
+$("quick-run").onclick=()=>job.requestSubmit();
+const quickRun=$("quick-run");
+const stack=matchMedia("(max-width:850px)");
+function placeQuickRun(){
+  if(stack.matches)job.querySelector("[data-due]").after(quickRun);
+  else $("result").after(quickRun);
+}
+stack.addEventListener("change",placeQuickRun);
+placeQuickRun();

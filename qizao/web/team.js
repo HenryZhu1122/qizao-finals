@@ -63,7 +63,7 @@ function invalidate(){
   $("campus-export").disabled=true;
   $("campus-options").replaceChildren();
   $("campus-freshness").textContent="清单已变，请重新规划或读取学校数据。";
-  message("清单有改动，点击比较按钮重新排程。");
+  message("清单有改动，点击计算按钮重新排程。");
   for(const letter of ["a","b"]) teamField("wait_"+letter).disabled=teamField("off_"+letter).checked;
 }
 
@@ -148,7 +148,11 @@ function showTeam(plan){
   for(const [title,val] of [["装配开工",best.kit+" 分"],["全部取齐",best.full+" 分"],["全队完工",best.finish+" 分"],["估算费用","¥"+decimal(best.cost)]]){
     const tile=make("div");tile.append(make("small",title),make("strong",val));stats.append(tile);
   }
-  if(demoTeam)out.append(make("p","验车前要拿齐全部零件。先拿到定位框和垫块，就能开始 "+work+" 分钟的装配。","case-desc"));
+  if(demoTeam){
+    const needed=parts.filter(p=>p.needed&&!p.done).map(p=>p.name);
+    const condition=plan.one_trip&&!plan.ready_now?"所有待打件一次取齐":needed.length?"先拿到"+needed.join("和"):"必需件已经到手";
+    out.append(make("p","验车前要拿齐全部零件。"+condition+"，就能开始 "+work+" 分钟的装配。","case-desc"));
+  }
   out.append(stats);
   const clockAt=n=>campusClock.format(new Date(Date.parse(plan.generated_at)+n*60000)).slice(0,-3);
   const clockLine=make("p","假设打完即可取件　"+clockAt(best.kit)+" 开工　·　"+clockAt(best.full)+" 取齐　·　"+clockAt(best.finish)+" 完成","micro");
