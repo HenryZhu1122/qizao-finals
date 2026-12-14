@@ -67,7 +67,7 @@ function smartActions(out,plan){
 const orderDialog=document.createElement("dialog");
 orderDialog.id="school-order";document.body.append(orderDialog);
 document.querySelector(".campus-card").append(smartButton("准备学校表单",()=>openOrder(false)));
-function openOrder(team,hint=""){
+function openOrder(team,hint="",prefill=false){
   const dialog=orderDialog;delete dialog.dataset.draft;
   dialog.replaceChildren(smartButton("关闭",()=>dialog.close(),"quiet"),make("h2","校内打印申请草稿"));
   dialog.showModal();
@@ -75,6 +75,18 @@ function openOrder(team,hint=""){
   const fail=t=>dialog.append(make("p",t,"error"));
   if(team&&!plan?.audit?.verified)return fail("请先排程并通过复核。");
   if(team&&pending)return fail("有未确认的试算，请先确定采用哪份计划。");
+  if(team&&plan&&syncingSchool&&(!school||schoolTaskKey!==JSON.stringify(schoolFields()))){
+    const status=make("p","正在同步工坊地点和材料，稍后自动打开草稿…");
+    dialog.append(status);
+    const until=Date.now()+15000;
+    const check=()=>{
+      if(!dialog.open||!dialog.contains(status))return;
+      if(plan!==teamPlan||Date.now()>=until)return status.textContent="未能确认当前任务的校内时段。请关闭并刷新校园取件。";
+      if(syncingSchool)return setTimeout(check,150);
+      dialog.close();openOrder(team,hint,prefill);
+    };
+    return setTimeout(check,150);
+  }
   if(!plan||(!team&&inputsChanged())||!school||schoolTaskKey!==JSON.stringify(schoolFields()))return fail("请先完成排程并等取件时段更新，再打开草稿。");
   // 试装排程包含以后才可能开工的余盘，本次申请只包含待试装的首件。
   const remaining=team?0:plan.input.quantity-(plan.input.progress?.accepted||0);
@@ -85,7 +97,7 @@ function openOrder(team,hint=""){
   const isSample=team?demoTeam:!lastFile||!!trialFile;
   if(isSample)dialog.append(make("p","案例预览 · 不导出示例订单，请使用本人真实图纸。","error"));
   if(firstOnly)dialog.append(make("p",trialNote+"试装通过后，请回到当前任务登记验收并重新排程。"));
-  const brief=make("textarea");brief.value=hint;brief.placeholder="例如：学创C101，白色，孔朝上，想分批取件";brief.maxLength=400;
+  const brief=make("textarea");brief.value=prefill?"学创 C101，白色，孔朝上，"+(plan.one_trip?"一次取齐。":"可分批取件。"):hint;brief.placeholder="例如：学创C101，白色，孔朝上，想分批取件";brief.maxLength=400;
   smartLabel(dialog,"用一句话填写地点、颜色和工艺备注",brief);
   const tip=make("p","","micro");
   const fill=smartButton("让 DeepSeek 填草稿",async()=>{

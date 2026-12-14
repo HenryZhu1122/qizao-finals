@@ -119,7 +119,8 @@ function rows(){
   teamField("add").disabled=parts.length>=5;
   teamField("story").textContent=demoTeam?
     "模拟交龙校内赛 · 4 小时后要验车。装配组等定位框和垫块，展示支架可以晚点拿。按下方样机状态和等待时间试算。":
-    "勾选开工前必须拿齐的品类，其余件可在装配期间打印。已拿齐的品类不再切片和计费。";
+    "开工前缺了它就没法装？勾选「开工必需」。一整类都拿到了？勾选「已拿齐」，起造会跳过这一类。";
+  $("machine-options").open=demoTeam;
 }
 
 function settings(){
@@ -163,26 +164,29 @@ function showTeam(plan){
   out.hidden=false;
   out.replaceChildren();
   const inTime=best.on_time&&best.affordable;
-  const head=make("h2",!inTime?"当前方案超出限制":plan.ready_now?"必需件已拿齐，现在就能开工":
-    "样机排程 · "+(plan.one_trip?"一次取齐":"可分批取"));
+  const head=make("h2");
   const [ref,against]=comparisonFor(plan);
   const gain=against.finish-best.finish;
   head.textContent=!best.affordable?"预算不足，还差 ¥"+decimal(best.cost-budget):
-    (gain>0?"比"+ref+"早 "+gain+" 分钟完工":(plan.one_trip?"一次取齐":"按当前条件")+"，"+(best.on_time?"样机工期达标":"晚 "+(best.finish-minutes)+" 分钟"));
-  out.append(make("div",(demoTeam?"交龙校内赛案例":"多零件任务")+"　/　"+parts.length+" 种零件　·　限时 "+minutes+" 分钟　·　样机估算　·　"+supportMode(plan.support),"case-name"),head);
+    !best.on_time?"样机预计晚 "+(best.finish-minutes)+" 分钟":
+    !best.batches.length?"零件已拿齐，剩余工时 "+best.finish+" 分钟":
+    gain>0?"比"+ref+"早 "+gain+" 分钟完工":"预计 "+best.finish+" 分钟完成打印和装配";
+  out.append(make("div",(demoTeam?"交龙校内赛":"我的零件")+"　/　样机估算 · 限时 "+minutes+" 分钟 · "+supportMode(plan.support),"case-name"),head);
   const stats=make("div","","plan-metrics");
   for(const [title,val] of [["装配开工",best.kit+" 分"],["全部取齐",best.full+" 分"],["全队完工",best.finish+" 分"],["估算费用","¥"+decimal(best.cost)]]){
     const tile=make("div");tile.append(make("small",title),make("strong",val));stats.append(tile);
   }
   const detailed=!!plan.tasks.length;
-  if(demoTeam&&!detailed){
+  if(!detailed&&best.batches.length){
     const needed=parts.filter(p=>p.needed&&!p.done).map(p=>p.name);
-    const condition=plan.one_trip&&!plan.ready_now?"所有待打件一次取齐":needed.length?"先拿到"+needed.join("和"):"必需件已经到手";
-    out.append(make("p","验车前要拿齐全部零件。"+condition+"，就能开始 "+work+" 分钟的装配。","case-desc"));
+    const condition=plan.one_trip&&!plan.ready_now?"全部打完再取":needed.length?"先取"+needed.join("、"):"必需件已齐";
+    const overlap=Math.min(work,Math.max(best.full-best.kit,0));
+    const how=overlap?"等待其余零件时，可以先装 "+overlap+" 分钟。":work?"装配还需要 "+work+" 分钟。":"取齐就能交付。";
+    out.append(make("p",condition+"。"+how,"case-desc"));
   }
   if(ref==="逐件派单"){
     const delta=against.full-best.full;
-    out.append(make("p","与逐件派单比，全部取齐"+(delta?(delta>0?"提前 ":"推迟 ")+Math.abs(delta)+" 分钟":"时间相同")+"。当前目标为"+goals[plan.goal]+"。","dispatch-note"));
+    if(delta)out.append(make("p","与逐件派单比，全部取齐"+(delta>0?"提前 ":"推迟 ")+Math.abs(delta)+" 分钟。当前目标为"+goals[plan.goal]+"。","dispatch-note"));
   }
   out.append(stats);
   for(const warning of plan.stats.warnings) out.append(make("p",warning,"error"));
@@ -214,7 +218,7 @@ function showTeam(plan){
     summary.splice(0,summary.length,...best.steps.map((t,i)=>stepText(t,i,parts)));
     lead.replaceChildren(make("strong","按工序安排 · 可并行的步骤需有人手"),...summary.map(t=>make("span",t)));
   }
-  out.append(lead);
+  if(detailed)out.append(lead);
   const more=make("details","","more-plan");
   more.append(make("summary","查看每台机器的打印顺序和方案对比"),clockLine,make("p",summary.join(" ")));
   out.append(more);
@@ -266,7 +270,7 @@ function showTeam(plan){
   sites.id="team-sites";
   const campusPanel=make("div","","team-pickup");
   campusPanel.append(sites,Object.assign(make("a","查看取件安排 →"),{href:"#campus-live-title"}));
-  head.before(campusPanel);
+  stats.after(campusPanel);
   out.append(make("small",plan.source+"。同种零件同机连续打，换盘 5 分钟。"+(plan.one_trip?"全部打完后取一次":"队友可分批取件")+"，每次路程 "+pickup+" 分钟。学校地点单数与样机等待分开显示。"));
   const details=make("details");
   details.append(make("summary","查看 "+plan.checked+" 种排法的比较依据 · 新切片 "+plan.stats.fresh+" 次，复用 "+plan.stats.cached+" 次"));
@@ -286,12 +290,26 @@ function showTeam(plan){
   revise.onclick=()=>{teamField("text").scrollIntoView({block:"center"});teamField("text").focus({preventScroll:true})};
   change.onclick=()=>{$("team").classList.add("editing");$("team").scrollIntoView({block:"start"})};
   while(more.nextSibling) more.append(more.nextSibling);
+  if(!detailed)more.prepend(lead);
   more.append(audit);
   change.textContent="修改清单和排队时间";
   actions.append(save,change,revise);
   out.append(actions);
   smartActions(out,plan);
   deliveryTools(out,plan);
+  const compact=make("section","","priority");
+  head.before(compact);
+  compact.append(head,...out.querySelectorAll(":scope > .case-desc,:scope > .dispatch-note"),stats);
+  compact.after(campusPanel);
+  campusPanel.after(out.querySelector(".dispatch-bar"));
+  const next=smartButton("调整条件",()=>change.click(),"quiet");
+  out.querySelector(".case-name").append(next);
+  const ready=$("team-chat").querySelectorAll("[data-chat]");
+  const only=plan.one_trip;
+  ready[2].textContent=only?"能分两次取呢？":"只能取一次呢？";
+  ready[2].dataset.chat=only?"如果允许分批取件，能早多少？请先试算。":"如果只能一次取齐呢？请先试算。";
+  ready[1].textContent=plan.waits.large?"B 要等两小时":"B 恢复了呢";
+  ready[1].dataset.chat=plan.waits.large?"假如 B 要等 120 分钟，先试算看看。":"假如 B 恢复接单，还要等 20 分钟，和现在比能早多少？先试算。";
 }
 
 function earliestSite(planned){
@@ -311,12 +329,26 @@ function showTeamSites(planned,invalid){
     return s.name+" 排队 "+(s.queue_count??"未知")+" 单 · "+state;
   });
   const first=earliestSite(planned);
-  const heading=first?(first.impact.margin<0?"按开放时段，预计赶不上":"按开放时段，预计来得及")+" · "+first.name+" 最早 "+dayTime(first.impact.finish_at)+" 完成":"暂时无法判断校内交付时间";
+  const heading=first?(first.impact.margin<0?"校内取件赶不上":"校内预计来得及")+" · "+first.name+" 最早 "+dayTime(first.impact.finish_at)+" 完成":"暂时无法判断校内交付时间";
   target.title=checks.join(" / ");
   target.parentElement.classList.toggle("missed",!!first&&first.impact.margin<0);
-  target.replaceChildren(make("strong",heading),make("span",(first?(first.impact.margin<0?"超时 ":"余量 ")+Math.abs(first.impact.margin)+" 分钟。":"")+"按校历与样机工时推算，实际排队时间请向工坊确认。"));
+  target.replaceChildren(make("strong",heading),make("span",(first?(first.impact.margin<0?"算上工坊开放时间，晚 ":"算上工坊开放时间，还剩 ")+Math.abs(first.impact.margin)+" 分钟。":"")+"实际排队请向工坊确认。"));
 }
 
+function demoSettings(){
+  const dual=$("two-case").getAttribute("aria-pressed")==="true";
+  const rush=$("rush-case").getAttribute("aria-pressed")==="true";
+  return {off_b:!dual&&!rush,wait_a:rush?120:null,wait_b:rush?120:dual?20:null,one_trip:$("only-once").checked};
+}
+let exampleFiles;
+async function demoParts(){
+  if(!exampleFiles)exampleFiles=Promise.all(["sample","frame-opening-9mm","spacer"].map(async key=>{
+    const resp=await fetch("/"+key+".stl");
+    if(!resp.ok) throw Error("示例文件加载失败，请重试。");
+    return new File([await resp.blob()],key+".stl");
+  })).catch(e=>{exampleFiles=null;throw e});
+  return (await exampleFiles).map((file,i)=>({file,name:["展示支架","定位框","垫块"][i],unit:"mm",qty:2,done:false,needed:i>0}));
+}
 async function demo(){
   if(working) return;
   clearTeamChat();
@@ -326,12 +358,9 @@ async function demo(){
   syncCalibration();
   teamPlan=null;
   journal=[];
-  const dual=$("two-case").getAttribute("aria-pressed")==="true";
-  teamField("off_b").checked=!dual;
-  if(dual)teamField("wait_b").value=20;
-  if($("rush-case").getAttribute("aria-pressed")==="true"){
-    teamField("off_b").checked=false;
-    teamField("wait_a").value=teamField("wait_b").value=120;
+  for(const [key,value] of Object.entries(demoSettings())){
+    if(typeof value==="boolean")teamField(key).checked=value;
+    else teamField(key).value=value??"";
   }
   teamField("text").value="";
   $("live-list")?.remove();
@@ -339,12 +368,7 @@ async function demo(){
   teamField("draft").replaceChildren();
   message("正在载入 3 份模型…");
   try{
-    const files=await Promise.all(["sample","frame-opening-9mm","spacer"].map(async key=>{
-      const resp=await fetch("/"+key+".stl");
-      if(!resp.ok) throw Error("示例文件加载失败，请重试。");
-      return new File([await resp.blob()],key+".stl");
-    }));
-    parts=files.map((file,i)=>({file,name:["展示支架","定位框","垫块"][i],unit:"mm",qty:2,done:false,needed:i>0}));
+    parts=await demoParts();
     demoTeam=true;
     rows();
   }catch(error){message(error.message,true);return}
@@ -601,7 +625,7 @@ function targetChanged(){
   }
   for(const [n,title] of [[p.qty,"补足合格件"],[p.qty-1,"不补首件"]]){
     if(n<1)continue;
-    const btn=smartButton(title+" · 本款 "+n+" 件，全队待打 "+(other+n)+" 件",()=>choose(n));
+    const btn=smartButton(title+" · 本款 "+n+" 件，共打 "+(other+n)+" 件",()=>choose(n));
     btn.value=n;choices.append(btn);
   }
   count.oninput=()=>choose(count.value);

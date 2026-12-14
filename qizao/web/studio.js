@@ -194,7 +194,7 @@ document.addEventListener("click",e=>{
     openView(ref==="#start"?"home":ref==="#desk"?"work":"pickup");
     if(ref==="#campus-live-title")document.querySelector(".campus-live").scrollIntoView();
   }
-  if(["team-demo","try-fit","use-own","resume-team"].includes(a.id))openView("work");
+  if(["try-fit","use-own","resume-team"].includes(a.id))openView("work");
 },true);
 $("start").prepend(document.querySelector(".path"));
 const shortcuts=make("div","","quick-start");

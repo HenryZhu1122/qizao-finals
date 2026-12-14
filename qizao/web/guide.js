@@ -1,10 +1,10 @@
 "use strict";
 (()=>{
   const steps=[
-    ["排打印顺序","哪几件先打，才能早点开工？","M3 5h18M3 12h12M3 19h7M17 18l2 2 4-6"],
-    ["和起造聊聊","下午有课，只跑一趟行吗？","M3 4h18v13H9l-6 4zM7 9h10M7 13h6"],
-    ["首件换版","孔太小，换个框再算剩余件。","M20 8a9 9 0 1 0 0 9M20 3v6h-6M9 9h6v6H9z"],
-    ["准备校内申请","带入件数、材料和工艺备注。","M5 2h10l4 4v16H5zM9 11h6M9 16h4M14 2v5h5"]
+    ["四小时后验车","对比两种排法，看哪件先打。","M3 5h18M3 12h12M3 19h7M17 18l2 2 4-6"],
+    ["下午只有我能取","问起造，只跑一趟来得及吗？","M3 4h18v13H9l-6 4zM7 9h10M7 13h6"],
+    ["第一个框装不上","换成大一点的开口，重排余件。","M20 8a9 9 0 1 0 0 9M20 3v6h-6M9 9h6v6H9z"],
+    ["准备交给工坊","生成申请草稿，自己确认下单。","M5 2h10l4 4v16H5zM9 11h6M9 16h4M14 2v5h5"]
   ];
   let step=0,active=false,collapsed=false;
   try{collapsed=localStorage.getItem("qizao-guide")==="hide"}catch{}
@@ -25,7 +25,7 @@
     card.append(make("strong",title),make("span",desc));
     card.onclick=()=>begin(i);
     $("tour-cards").append(card);
-    const tab=make("button",(i+1)+" "+["排程","对话","换版","申请"][i]);
+    const tab=make("button",(i+1)+" "+["看方案","问起造","换模型","填申请"][i]);
     tab.onclick=()=>visit(i);
     tabs.push(tab);$("walk-tabs").append(tab);
   });
@@ -45,8 +45,6 @@
     if(!teamPlan){$("walk").hidden=true;return}
     $("walk").hidden=false;
     if(!demoTeam||$("team").hidden){stop();return}
-    const {best}=teamPlan;
-    const [reference,baseline]=comparisonFor(teamPlan);
     const tip=$("walk-tip"),go=$("walk-go");
     function prompt(text,label,fn){
       tip.textContent=text;go.textContent=label;
@@ -56,9 +54,9 @@
       prompt("有一份新试算。对比工期和费用，确认采用或保留原计划后再继续。","查看差异",()=>reveal("team-draft"));return;
     }
     if(step===0){
-      prompt(reference+" → 当前方案 · 样机完工 "+baseline.finish+" → "+best.finish+" 分钟。能否按时取到，请看下方校内时段。","下一步 · 对话",()=>visit(1));
+      prompt("试着改一个条件，看看还能不能赶上。","下一步 · 问起造",()=>visit(1));
     }else if(step===1){
-      prompt("点「只能取一次呢」让起造试算，或输入自己的要求。接下来假设第一个定位框装不上。","下一步 · 换版",()=>visit(2));
+      prompt("点一句常用问题，或直接说说现场有什么变化。","下一步 · 换版",()=>visit(2));
     }else if(step===2){
       const idx=parts.findIndex(p=>p.file.name==="frame-opening-9mm.stl"&&!p.done);
       if(idx<0){
@@ -79,16 +77,42 @@
   }
   for(const name of ["one-case","two-case","rush-case"])$(name).onclick=()=>{
     for(const key of ["one-case","two-case","rush-case"])$(key).setAttribute("aria-pressed",String(key===name));
-    $("drop-note").textContent=name==="rush-case"?"高峰案例 · 两台样机都等 120 分钟。看看大件应该交给谁。":name==="two-case"?"双机案例 · A 等 15–35 分钟，B 等 20 分钟。切换后运行案例。":"单机案例 · A 等 15–35 分钟，B 停用。切换后运行案例。";
+    $("drop-note").textContent="也可拖入 1–5 份 STL，单份 ≤ 2 MiB。请勿上传保密图纸。";
   };
   const start=$("team-demo");
   async function begin(i){
     if(start.disabled||working||busy)return;
     if(parts.length&&!demoTeam&&!confirm("体验案例会替换当前多零件清单，继续吗？"))return;
     stop();openView("work");
-    await demo();
-    if(teamPlan&&demoTeam&&!$("team").hidden&&document.body.dataset.view==="work"&&i!==null)visit(i);
+    $("team").classList.add("loading-demo");
+    try{await demo()}finally{$("team").classList.remove("loading-demo")}
+    if(teamPlan&&demoTeam&&!$("team").hidden&&document.body.dataset.view==="work"&&i!==null){
+      visit(i===4?0:i);
+      if(i===1){
+        teamField("text").value=teamPlan.one_trip?"如果能分批取，能早多少？":"下午只有我能去取，只跑一趟来得及吗？";
+        teamField("text").focus({preventScroll:true});
+      }
+      if(i===2)$("walk-go").click();
+      if(i===3){
+        openOrder(true,"",true);
+      }
+      if(i===4){
+        $("report-event").click();
+        const sample=$("recovery-box").querySelector("footer .secondary");
+        if(sample&&!teamPlan.one_trip)sample.click();
+        else {
+          $("state-a").value="off";$("state-a").onchange();
+          $("state-b").value="on";$("state-b").onchange();
+          $("remaining-b").value=teamPlan.waits.large?.[1]??20;
+        }
+        $("recovery-title").textContent="模拟 A 停机";
+      }
+    }
   }
+  const outage=make("button","","tour-card");
+  outage.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><path d="M3 12a9 9 0 1 1 3 6.7M3 5v7h7M12 6v6l4 2"/></svg><small>05　↗</small><strong>打印机突然停了</strong><span>保留已拿到的，重新安排余件。</span>';
+  outage.onclick=()=>begin(4);
+  $("tour-cards").append(outage);
   start.onclick=()=>begin(collapsed?null:0);
   $("team-new-example").addEventListener("click",()=>{
     if(active&&step===2)requestAnimationFrame(()=>reveal("team-new-count"));
@@ -110,10 +134,10 @@
     const chart=make("div");chart.id="finish-chart";
     const scale=Math.max(best.finish,baseline.finish,1);
     const heading=make("header");
-    heading.append(make("strong","时间用在哪儿？"),make("small","样机估算 · 从现在起算"));
+    heading.append(make("strong","两种排法差在哪？"),make("small","样机估算 · 从现在起算"));
     chart.append(heading);
     if(reference==="逐件派单"){
-      chart.append(make("p","相同设备、相同等待。逐件派单会把急件先交给最早能打完的机器，起造同时考虑后面的大件。","dispatch-note"));
+      chart.append(make("p","逐件派单先把急件交给最快能打完的机器。起造会把后面几件一起考虑。","dispatch-note"));
     }
     const checked=[];
     for(const [name,r] of [[reference,baseline],["当前方案",best]]){
@@ -156,6 +180,7 @@
       const label=one_trip?"如果能分批取呢？":"如果只能跑一趟？";
       chart.append(smartButton(label+"  "+(change===0?"工期相同":(change>0?"晚 ":"早 ")+Math.abs(change)+" 分钟")+" · 试算 →",()=>propose(alt.changes),"test-trip"));
     }
-    metric.after(chart);
+    const campus=$("team-result").querySelector(".team-pickup");
+    (campus||metric).after(chart);
   }).observe($("team-result"),{childList:true});
 })();
