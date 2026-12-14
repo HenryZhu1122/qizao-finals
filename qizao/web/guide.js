@@ -45,7 +45,7 @@
     if(!teamPlan){$("walk").hidden=true;return}
     $("walk").hidden=false;
     if(!demoTeam||$("team").hidden){stop();return}
-    const {baseline,best,minutes}=teamPlan;
+    const {baseline,best}=teamPlan;
     const tip=$("walk-tip"),go=$("walk-go");
     function prompt(text,label,fn){
       tip.textContent=text;go.textContent=label;
@@ -55,8 +55,7 @@
       prompt("有一份新试算。对比工期和费用，确认采用或保留原计划后再继续。","查看差异",()=>reveal("team-draft"));return;
     }
     if(step===0){
-      const gap=minutes-best.finish;
-      prompt("清单顺序 "+baseline.finish+" 分钟，当前方案 "+best.finish+" 分钟。"+(gap>=0?"还剩 "+gap:"超时 "+(-gap))+" 分钟。试试只取一次会怎样？","下一步 · 对话",()=>visit(1));
+      prompt("样机完工 "+baseline.finish+" → "+best.finish+" 分钟。能否按时取到，请看下方校内时段。","下一步 · 对话",()=>visit(1));
     }else if(step===1){
       prompt("点「只能取一次呢」让起造试算，或输入自己的要求。接下来假设第一个定位框装不上。","下一步 · 换版",()=>visit(2));
     }else if(step===2){
@@ -68,9 +67,9 @@
       if(!$("team-replacement").hidden){
         prompt("可选 11 mm 样例或上传新版。核对数量、余款和时间，勾选确认后试算。","查看换版表",()=>reveal("team-replacement"));return;
       }
-      prompt("10 mm 插片塞不进 9 mm 开口。首件不补打，定位框还要 "+(frame.qty-1)+" 件，全队余 "+left+" 件。",frame.qty>1?"换定位框":"核对数量",()=>{
+      prompt("10 mm 插片塞不进 9 mm 开口。要补足合格件，还是只打剩余 "+left+" 件？",frame.qty>1?"换定位框":"核对数量",()=>{
         replacement(idx+1);
-        if(frame.qty>1)$("team-new-count").value=frame.qty-1;
+
         render();reveal("team-replacement");
       });
     }else{
@@ -101,16 +100,53 @@
   new MutationObserver(()=>{
     const metric=$("team-result").querySelector(".plan-metrics");
     if(!metric||!teamPlan||$("finish-chart"))return;
-    const {best,baseline,minutes}=teamPlan;
+    const {best,baseline,minutes,work,tasks,pickup,one_trip}=teamPlan;
     const chart=make("div");chart.id="finish-chart";
-    const max=Math.max(best.finish,baseline.finish,minutes,1);
-    for(const [name,end] of [["清单顺序",baseline.finish],["当前方案",best.finish]]){
-      const row=make("div"),track=make("div"),bar=make("i");
-      bar.style.width=100*end/max+"%";
-      track.style.setProperty("--due",100*minutes/max+"%");
-      track.append(bar);row.append(make("span",name),track,make("b",end+" 分"));chart.append(row);
+    const scale=Math.max(best.finish,baseline.finish,1);
+    const heading=make("header");
+    heading.append(make("strong","时间用在哪儿？"),make("small","样机估算 · 从现在起算"));
+    chart.append(heading);
+    const checked=[];
+    for(const [name,r] of [["清单顺序",baseline],["当前方案",best]]){
+      const row=make("section","","time-row"),track=make("div","","ruler");
+      const segment=(start,end,cls,title)=>{
+        if(end<=start)return;
+        const band=make("span","",cls);
+        band.style.left=100*start/scale+"%";
+        band.style.width=100*(end-start)/scale+"%";
+        band.title=title+" "+start+"–"+end+" 分钟";
+        track.append(band);
+      };
+      segment(0,r.full,"machine-band","等待取齐");
+      const jobs=tasks.length?r.steps:[{start:r.kit,end:r.kit+work}];
+      for(const j of jobs)segment(j.start,j.end,"work-band","装配与联调");
+      if(minutes<=scale){
+        const marker=make("span","","deadline-mark");
+        marker.style.left=100*minutes/scale+"%";marker.title="第 "+minutes+" 分钟截止";
+        track.append(marker);
+      }
+      row.append(make("span",name),track,make("b",r.finish+" 分"));chart.append(row);
+      const full=Math.max(0,...r.batches.map(b=>b.end+pickup));
+      const arrivals=r.batches.filter(b=>parts[b.part-1].needed).map(b=>one_trip?full:b.end+pickup);
+      const kit=tasks.length?Math.min(...jobs.map(j=>j.start)):Math.max(0,...arrivals);
+      const finish=Math.max(full,...jobs.map(j=>j.end));
+      checked.push([full===r.full&&kit===r.kit&&finish===r.finish,
+        name+" · 第 "+kit+" 分开工，第 "+full+" 分取齐，第 "+finish+" 分完工"]);
     }
-    chart.append(make("small","竖线为 "+minutes+" 分钟截止点 · 样机估算，未计闭馆等待"));
+    chart.append(make("small","灰蓝为等待取齐，红色为装配与联调。"+(minutes<=scale?"虚线为第 "+minutes+" 分钟截止。":"截止时间在图外。")));
+    const audit=make("details");
+    const ok=checked.every(([v])=>v);
+    audit.append(make("summary",ok?"查看时间复算 · "+teamPlan.checked+" 种排法参与比较":"时间复算不一致，请重新规划"));
+    for(const [,t] of checked)audit.append(make("p",t));
+    audit.append(make("p","完工取最后一件到手和最后一道工序结束的较晚时刻。这里仅复算时间，不含校内闭馆等待。"));
+    if(!ok){audit.open=true;audit.className="error"}
+    chart.append(audit);
+    const alt=teamPlan.suggestions.find(x=>typeof x.changes.one_trip==="boolean");
+    if(alt){
+      const change=alt.finish-best.finish;
+      const label=one_trip?"如果能分批取呢？":"如果只能跑一趟？";
+      chart.append(smartButton(label+"  "+(change===0?"工期相同":(change>0?"晚 ":"早 ")+Math.abs(change)+" 分钟")+" · 试算 →",()=>propose(alt.changes),"test-trip"));
+    }
     metric.after(chart);
   }).observe($("team-result"),{childList:true});
 })();

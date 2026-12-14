@@ -23,8 +23,8 @@
   <main class="wrap" id="start">
     <section class="banner" id="drop">
       <div class="banner-copy"><p class="kicker">交龙校内赛　 /　 备赛任务</p>
-      <h1>距验车还有 4 小时<br><em>6 个零件，来得及吗？</em></h1>
-      <p class="sub">让起造安排打印顺序、分批取件和装配时间。</p>
+      <h1>距验车还有 4 小时<br><em>非得等齐 6 件吗？</em></h1>
+      <p class="sub">告诉起造先装哪几件，看看能提前多久开工。</p>
       <div class="start-actions">
         <button type="button" class="upload" id="upload-all" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>上传 STL</button>
         <input type="file" id="unified" multiple accept=".stl" hidden>
@@ -106,7 +106,7 @@
           <button type="button" class="quiet" id="team-example">填入队友消息</button></div>
         <div id="team-draft" aria-live="polite"></div>
         <div id="team-replacement" hidden>
-          <h3>换版前先核对</h3>
+          <h3>换版前先核对</h3><div id="replacement-goal"></div>
           <div class="team-settings">
             <label>修改哪件<select id="team-target"></select></label>
             <label>新版待打件数<input type="number" id="team-new-count" min="1" max="16"></label>

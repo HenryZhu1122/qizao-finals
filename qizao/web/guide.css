@@ -36,13 +36,24 @@ body:not([data-view=home]) #launch,body:not([data-view=work]) #walk,[hidden]#wal
 .walk-body{background:#fbf1ee;font-size:14px;color:#542731;justify-content:space-between}
 #walk #walk-go{background:var(--green);color:white;white-space:nowrap;padding:8px 15px;border-radius:8px}
 body:has(#walk:not([hidden])) :is(#team,#team-chat,#team-result,#team-replacement,#team-draft,#team-status){scroll-margin-top:135px}
+#replacement-goal{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+#replacement-goal strong{width:100%}
+#replacement-goal button[aria-pressed=true]{background:#911832;color:white}
+#team-result .team-pickup{border-left:4px solid #34637e;margin:12px 0 18px}
+#team-result .team-pickup.missed{border-color:#b15b17}
+#team-result .team-pickup a{font-size:14px}
+#team-result h2{font-size:clamp(19px,2vw,26px)}
+#finish-chart header{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;align-items:center}
+.time-row{display:grid;grid-template-columns:60px 1fr 62px;align-items:center;gap:10px;font-size:14px;margin:16px 0}
+.ruler{background:#f4f5f6;height:25px;position:relative;border-radius:4px}
+.ruler span{position:absolute;height:10px;border-radius:3px}
+.machine-band{background:#859bb4;top:1px}
+.work-band{background:#a51b39;bottom:1px}
+.ruler .deadline-mark{border-left:2px dashed #423629;height:35px;top:-5px}
+#finish-chart details{margin:8px 0;font-size:13px}
+#finish-chart .test-trip{background:#f9eef0;color:#891630;border:0;border-radius:8px;width:100%;padding:11px;font-size:14px;white-space:normal}
+#finish-chart .test-trip:hover{background:#f5dce2}
 #finish-chart{padding:14px 16px;border:1px solid #ebe6e4;border-radius:10px;margin:14px 0}
-#finish-chart>div{display:grid;grid-template-columns:65px auto 62px;gap:12px;align-items:center;font-size:14px;margin-bottom:6px}
-#finish-chart b{text-align:right}
-#finish-chart div div{position:relative;border-radius:3px;background:#f2f1ef}
-#finish-chart div div:after{content:"";position:absolute;left:var(--due);top:-4px;bottom:-4px;border-left:2px dashed #663d2a}
-#finish-chart i{display:block;background:#b9c0cb;height:10px;border-radius:3px}
-#finish-chart>div:nth-child(2) i{background:var(--green)}
 #finish-chart small{color:var(--muted);font-size:12px}
 @media(max-width:1030px){
  .brand .connection{display:none}.brand nav{gap:16px}
