@@ -1,0 +1,117 @@
+/* Project and workshop share one timeline. */
+:root{--wine:#93172f;--slate:#344762;--fog:#f2f5f8}
+body[data-view]{background:#f6f6f5;color:#202738}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #387bab;outline-offset:3px}
+.top{border-top:0;box-shadow:0 1px 0 #20273812}
+.wordmark svg{color:var(--wine)}
+#drop{isolation:isolate;box-shadow:0 10px 22px #462c2006;background:linear-gradient(102deg,#fffcf8,#f0ece9 63%);border-radius:18px}
+#drop:before{background-size:13px 13px;opacity:.7}
+#drop .kicker{font-size:12px;letter-spacing:.18em}
+#drop .banner-copy{padding-top:28px;padding-bottom:26px}
+#drop h1{line-height:1.22;font-size:clamp(32px,3.35vw,49px)}
+#drop .sub{font-size:16px}
+.case-switch{display:inline-flex;background:#e9e4e0;border-radius:10px;padding:4px;margin-top:18px;gap:3px}
+.case-switch button{border:none;font-weight:600;line-height:1.4;font-family:inherit;font-size:14px;color:#534f53;padding:8px 15px;background:transparent;border-radius:7px;box-shadow:none}
+.case-switch button[aria-pressed=true]{color:var(--wine);background:white;box-shadow:0 1px 4px #3526201a}
+.case-switch button:hover{color:#75182b}
+#drop .start-actions{margin:13px 0 12px}
+#drop .drawing{width:50%;right:1%;mask-image:linear-gradient(90deg,transparent,#000 17%,#000 95%,transparent)}
+#drop .plate-caption{border:1px solid #efe9e3;padding:6px 12px;color:#624e47}
+#drop .tip{font-size:12px}
+#tour-cards .tour-card{padding:18px 20px;border-radius:12px}
+.tour-card small{color:#776d68}
+#tour-cards .tour-card strong{margin:8px 0 3px}
+#team-result,#team-chat,.place{box-shadow:0 5px 22px #33363e05;border-color:#e0e3e9}
+#team-result .case-name{font-size:13px;color:#596171;line-height:1.7}
+.dispatch-bar,.machines>div,.machines footer,#recovery-box header,#recovery-box footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.dispatch-bar{margin:10px 0 12px}
+.dispatch-bar button{font-size:14px;padding:9px 15px;border-radius:9px;background:var(--wine)}
+.dispatch-bar .receipt{margin:0;border:0;padding:0;font-size:14px;min-width:0}
+.receipt summary,.events summary{color:#176457;font-weight:600;cursor:pointer;overflow-wrap:anywhere}
+.receipt[open],.events{flex:1 1 100%;background:#f2f8f6;padding:12px!important;border-radius:10px;line-height:1.65}
+.receipt p,.events p{font-size:14px;margin:8px 0}
+.audit-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;color:#254b49;margin-top:10px}
+#team-result .team-pickup{margin:10px 0 16px;padding:13px 16px;display:flex;align-items:center}
+#team-result .team-pickup p{margin:0}
+#team-sites strong{font-size:16px}
+#team-sites span{font-size:13px}
+#team-result h2{margin-bottom:13px;font-size:clamp(21px,2vw,27px)}
+#team-result .case-desc{margin:0 0 12px;font-size:14px}
+.plan-metrics div{background:#f4f6f8;padding:11px 13px;border-radius:10px}
+.plan-metrics strong{font-size:22px}
+#finish-chart{border-color:#e2e5eb;padding:14px 16px;margin:12px 0}
+#finish-chart .time-row{margin:13px 0}
+#finish-chart details{padding:4px 0 0}
+#finish-chart .test-trip{padding:9px}
+#team-result .lead{margin:13px 0;line-height:1.55}
+.machines{margin:10px 0;background:#f6f8fa;border-radius:10px;padding:5px 14px;font-variant-numeric:tabular-nums}
+.machines>div{font-size:13px;color:var(--slate);padding:9px 0}
+.machines>div+div,.machines footer{border-top:1px solid #dfe4e9}
+.machines>div span{flex:1;min-width:100px;overflow-wrap:anywhere}
+.machines>div strong{color:#17293f}
+.machines footer{justify-content:flex-end}
+.machines footer button{padding:8px 0;font-size:14px;color:var(--wine)}
+.machines footer button:hover{text-decoration:underline}
+#team-chat{border-top:3px solid var(--wine)}
+#team-chat .section-head{gap:6px;flex-wrap:wrap}
+#team-chat .section-head h3{margin-right:auto;font-size:19px}
+#team-chat .section-head button{font-size:13px;padding:6px 4px}
+#team-chat .chat-shortcuts{gap:7px}
+#team-chat .chat-shortcuts button{background:#f7f8fa;color:#3c4759;border:1px solid #e3e6ec;border-radius:8px;font-size:13px;padding:7px 10px}
+#team-chat .chat-shortcuts button:hover{border-color:#bb7781;color:var(--wine)}
+#team-text{background:#fffdfc}
+#team-draft:not(:empty){border:1px solid #ddc7bc;background:#fffaf7;padding:14px}
+.diff-cards,.recover-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.diff-cards div{padding:9px 10px;background:white;border:1px solid #eadfd9;border-radius:8px}
+.diff-cards strong{display:block;font-size:16px}
+#recovery-box{box-sizing:border-box;width:min(620px,95vw);max-height:92dvh;border-radius:18px;padding:0;border:0;box-shadow:0 30px 90px #161a2d38;color:#212b3b}
+#recovery-box::backdrop{background:#181b2e70;backdrop-filter:blur(3px)}
+#recovery-box form{padding:22px 26px 16px;display:block}
+#recovery-box h2,#recovery-box h3{margin:0}
+#recovery-box h2{font-size:24px}
+#recovery-box h3{font-size:16px;margin-top:17px}
+#recovery-box p{font-size:14px;color:#5d6370;margin:6px 0}
+#recovery-box p.error{color:#a51a32}
+#recovery-box label{font-size:14px;line-height:1.5;min-width:0;overflow-wrap:anywhere}
+#recovery-box .check{display:flex;align-items:center;margin:9px 0;gap:7px}
+#recovery-box input[type=checkbox]{width:17px;height:17px;margin:0;flex-shrink:0;accent-color:var(--wine)}
+.recover-grid{background:var(--fog);padding:14px;border-radius:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.recover-grid input,.recover-grid select{display:block;width:100%;min-width:0;padding:8px 9px;margin-top:4px;border-radius:7px;border:1px solid #cdd4df;background:white;font-size:16px}
+.recover-grid input:disabled{opacity:.5}
+#recovery-box footer{position:sticky;bottom:0;background:white;padding:12px 0 4px;border-top:1px solid #e3e6ea}
+#event-run{margin-left:auto}
+@media(min-width:981px){
+ #team-chat{top:12px}
+ body:has(#walk:not([hidden])) #team-chat{top:134px}
+ #team-chat:has(#team-draft:not(:empty)),#team-chat:has(#team-replacement:not([hidden])){position:static}
+}
+@media(max-width:760px){
+ #drop .banner-copy{padding:17px 16px 0}
+ #drop h1{font-size:clamp(23px,6.9vw,36px)}
+ #drop .sub{font-size:14px}
+ #drop .drawing{width:100%;height:clamp(150px,42vw,205px)}
+ .case-switch{display:flex;margin-top:10px}
+ .case-switch button{flex:1;font-size:12px;padding:7px 2px;white-space:normal}
+ #drop .start-actions{margin:10px 0}
+ #tour-cards .tour-card{padding:13px}
+ .dispatch-bar{gap:7px}
+ .dispatch-bar button{width:100%}
+ #recovery-box form{padding:15px}
+ #recovery-box footer button{font-size:13px;padding:10px}
+ .machines>div{gap:5px 10px}
+ .machines>div span{flex-basis:100%;order:3}
+ #team-result .case-name{font-size:12px}
+ .plan-metrics strong{font-size:20px}
+ #team-result .team-pickup{padding:12px}
+ .diff-cards strong{font-size:14px}
+}
+.dispatch-note{font-size:14px;color:#475871;margin:6px 0 10px}
+#live-list{border-top:1px solid #e1e6ec;padding-top:14px;margin-top:17px;font-size:14px}
+#live-list>small{float:right}
+#live-list div{display:grid;grid-template-columns:23px minmax(0,1fr) auto 36px;align-items:center;gap:9px;margin:10px 0}
+#live-list div b{background:#f6ecef;color:#9a1831;text-align:center;border-radius:6px}
+#live-list div span{overflow-wrap:anywhere}
+#live-list div strong{text-align:right;color:#245855}
+#live-list div small{font-size:13px}
+#team-chat:has(#team-draft:not(:empty)) #live-list,#team-chat:has(#team-replacement:not([hidden])) #live-list{display:none}
+@media(max-width:500px){.case-switch{width:100%}.case-switch button{letter-spacing:-.25px;line-height:1.45}}

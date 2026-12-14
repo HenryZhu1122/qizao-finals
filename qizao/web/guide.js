@@ -45,7 +45,8 @@
     if(!teamPlan){$("walk").hidden=true;return}
     $("walk").hidden=false;
     if(!demoTeam||$("team").hidden){stop();return}
-    const {baseline,best}=teamPlan;
+    const {best}=teamPlan;
+    const [reference,baseline]=comparisonFor(teamPlan);
     const tip=$("walk-tip"),go=$("walk-go");
     function prompt(text,label,fn){
       tip.textContent=text;go.textContent=label;
@@ -55,7 +56,7 @@
       prompt("有一份新试算。对比工期和费用，确认采用或保留原计划后再继续。","查看差异",()=>reveal("team-draft"));return;
     }
     if(step===0){
-      prompt("样机完工 "+baseline.finish+" → "+best.finish+" 分钟。能否按时取到，请看下方校内时段。","下一步 · 对话",()=>visit(1));
+      prompt(reference+" → 当前方案 · 样机完工 "+baseline.finish+" → "+best.finish+" 分钟。能否按时取到，请看下方校内时段。","下一步 · 对话",()=>visit(1));
     }else if(step===1){
       prompt("点「只能取一次呢」让起造试算，或输入自己的要求。接下来假设第一个定位框装不上。","下一步 · 换版",()=>visit(2));
     }else if(step===2){
@@ -67,7 +68,7 @@
       if(!$("team-replacement").hidden){
         prompt("可选 11 mm 样例或上传新版。核对数量、余款和时间，勾选确认后试算。","查看换版表",()=>reveal("team-replacement"));return;
       }
-      prompt("10 mm 插片塞不进 9 mm 开口。要补足合格件，还是只打剩余 "+left+" 件？",frame.qty>1?"换定位框":"核对数量",()=>{
+      prompt(frame.qty>1?"10 mm 插片塞不进 9 mm 开口。要补足合格件，还是只打剩余 "+left+" 件？":"如果定位框装不上，请换版并核对待打数量。",frame.qty>1?"换定位框":"核对数量",()=>{
         replacement(idx+1);
 
         render();reveal("team-replacement");
@@ -76,6 +77,10 @@
       prompt("核对取件时段，用一句话填写颜色和备注。案例仅预览，学校平台不会收到订单。","打开草稿",()=>openOrder(true,"学创 C101，白色，孔朝上，"+(teamPlan.one_trip?"一次取齐。":"可分批取件。")));
     }
   }
+  for(const name of ["one-case","two-case","rush-case"])$(name).onclick=()=>{
+    for(const key of ["one-case","two-case","rush-case"])$(key).setAttribute("aria-pressed",String(key===name));
+    $("drop-note").textContent=name==="rush-case"?"高峰案例 · 两台样机都等 120 分钟。看看大件应该交给谁。":name==="two-case"?"双机案例 · A 等 15–35 分钟，B 等 20 分钟。切换后运行案例。":"单机案例 · A 等 15–35 分钟，B 停用。切换后运行案例。";
+  };
   const start=$("team-demo");
   async function begin(i){
     if(start.disabled||working||busy)return;
@@ -100,14 +105,18 @@
   new MutationObserver(()=>{
     const metric=$("team-result").querySelector(".plan-metrics");
     if(!metric||!teamPlan||$("finish-chart"))return;
-    const {best,baseline,minutes,work,tasks,pickup,one_trip}=teamPlan;
+    const {best,minutes,work,tasks,pickup,one_trip}=teamPlan;
+    const [reference,baseline]=comparisonFor(teamPlan);
     const chart=make("div");chart.id="finish-chart";
     const scale=Math.max(best.finish,baseline.finish,1);
     const heading=make("header");
     heading.append(make("strong","时间用在哪儿？"),make("small","样机估算 · 从现在起算"));
     chart.append(heading);
+    if(reference==="逐件派单"){
+      chart.append(make("p","相同设备、相同等待。逐件派单会把急件先交给最早能打完的机器，起造同时考虑后面的大件。","dispatch-note"));
+    }
     const checked=[];
-    for(const [name,r] of [["清单顺序",baseline],["当前方案",best]]){
+    for(const [name,r] of [[reference,baseline],["当前方案",best]]){
       const row=make("section","","time-row"),track=make("div","","ruler");
       const segment=(start,end,cls,title)=>{
         if(end<=start)return;

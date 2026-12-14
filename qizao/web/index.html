@@ -12,6 +12,8 @@
 <script src="/smart.js" defer></script>
   <link href="/guide.css" rel="stylesheet">
   <script src="/guide.js" defer></script>
+  <link href="/delivery.css" rel="stylesheet">
+  <script src="/recovery.js" defer></script>
 </head>
 <body data-view="home">
   <header class="top"><div class="wrap brand">
@@ -23,18 +25,22 @@
   <main class="wrap" id="start">
     <section class="banner" id="drop">
       <div class="banner-copy"><p class="kicker">交龙校内赛　 /　 备赛任务</p>
-      <h1>距验车还有 4 小时<br><em>非得等齐 6 件吗？</em></h1>
-      <p class="sub">告诉起造先装哪几件，看看能提前多久开工。</p>
-      <div class="start-actions">
+      <h1>还有 4 小时验车，<br><em>一定要等齐 6 件吗？</em></h1>
+      <p class="sub">上传模型，安排打印、取件和装配。设备停了，接着排。</p>
+      <div class="case-switch" role="group" aria-label="案例设备条件">
+          <button id="one-case" aria-pressed="true" type="button">单机 · 先装哪件</button>
+          <button id="two-case" aria-pressed="false" type="button">双机 · 怎么分工</button>
+          <button id="rush-case" aria-pressed="false" type="button">高峰 · 都在排队</button>
+        </div><div class="start-actions">
         <button type="button" class="upload" id="upload-all" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>上传 STL</button>
         <input type="file" id="unified" multiple accept=".stl" hidden>
-        <button type="button" id="team-demo" disabled>试用交龙案例　→</button>
+        <button type="button" id="team-demo" disabled>运行交龙案例　→</button>
       </div>
       <p class="tip" id="drop-note" role="status">可拖入 1–5 个 STL，每个限 2 MiB。请勿上传保密图纸。</p></div>
       <div class="plate-caption">模型预览　 /　 PLA　 ·　 3 种 × 2 件</div><img src="/hero.webp" alt="3D 打印的支架、框和垫块" class="drawing">
     </section>
     <section id="launch" aria-label="快速体验">
-      <div class="launch-title"><h2>第一次用起造？</h2><span>从任一步开始，使用内置 STL 和模拟排队时间</span><button id="skip-tour">收起引导</button></div>
+      <div class="launch-title"><h2>从哪一步开始？</h2><span>使用内置 STL 和模拟队列，可随时调整</span><button id="skip-tour">收起引导</button></div>
       <div id="tour-cards"></div>
     </section>
     <section id="campus" aria-labelledby="desk-live">
@@ -68,11 +74,11 @@
             <small>最多 5 种、总计 16 件。每份 ≤ 2 MiB、20,000 面，合计 ≤ 2.9 MiB。</small>
           </div>
           <div class="team-settings">
-            <label>优先目标<select id="team-goal"><option value="finish">尽早完成联调</option><option value="kit">装配组先开工</option><option value="cost">预算优先</option></select></label>
+            <label>优先目标<select id="team-goal"><option value="finish">尽早完成联调</option><option value="full">优先拿齐全部零件</option><option value="kit">装配组先开工</option><option value="cost">预算优先</option></select></label>
             <label>距截止（分）<input id="team-minutes" type="number" value="240" min="1" max="10080" required></label>
             <label>装配联调（分）<input id="team-work" type="number" value="60" min="0" max="720" required></label>
             <label>取件路程（分）<input id="team-pickup" type="number" value="10" min="0" max="120" required></label>
-            <label>剩余预算（元）<input id="team-budget" type="number" value="60" min="1" max="10000" required></label>
+            <label>剩余预算（元）<input id="team-budget" type="number" value="60" min="0" step="0.01" max="10000" required></label>
           </div>
           <div class="trip-row"><label class="check"><input type="checkbox" id="team-one_trip">只能一次取齐</label><small>待打的零件一起取，已拿齐的件照常使用。</small><button class="quiet" type="button" data-due="team-minutes">按日期换算截止时间</button></div>
           <div class="trip-row">
@@ -110,7 +116,7 @@
           <div class="team-settings">
             <label>修改哪件<select id="team-target"></select></label>
             <label>新版待打件数<input type="number" id="team-new-count" min="1" max="16"></label>
-            <label>剩余预算（元）<input type="number" id="team-new-budget" min="1" max="10000"></label>
+            <label>剩余预算（元）<input type="number" id="team-new-budget" min="0" step="0.01" max="10000"></label>
             <label>剩余时间（分）<input type="number" id="team-new-minutes" min="1" max="10080"></label>
             <label>新版单位<select id="team-new-unit"><option value="mm">毫米</option><option value="cm">厘米</option><option value="in">英寸</option></select></label>
           </div>

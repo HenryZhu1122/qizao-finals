@@ -1,5 +1,6 @@
 """Kit scheduling: enumerate assignments and ordered queues on two machines."""
 import base64
+from .verify import verify
 from datetime import datetime
 from hashlib import sha256
 from itertools import permutations
@@ -204,7 +205,7 @@ def team_draft(body, ask):
         'needed是先装配必须的零件编号完整列表，done是已经全部取到的品类编号，部分到货不算。'
         '编号从1开始。若未明确指定齐套清单不要写needed。wait是从现在起还要等的分钟，'
         'off是停机或不接单，恢复为false。minutes是离总截止的剩余分钟。work是装配时长分钟。'
-        'budget是剩余打印预算元。goal仅在明确指定优先目标时填写，尽早联调为finish，装配先开工为kit，省钱为cost。'
+        'budget是剩余打印预算元。goal仅在明确指定优先目标时填写，尽早联调为finish，装配先开工为kit，优先拿齐全部零件为full，省钱为cost。'
         '小时转分钟。不能用队列人数推算时间，不能推算绝对时刻。无信息返回{}。',
         json.dumps({"parts":dict(enumerate(names,1)),**ctx,"message":text},ensure_ascii=False))
     check_pickup = raw.get("check_pickup") is True or bool(re.search(
@@ -226,7 +227,7 @@ def team_draft(body, ask):
     if wait:
         # A model may correctly resolve the referent in prose but omit the tool argument.
         raw = {wait[0]:wait[1]}
-    if raw.get("goal") in ("finish","kit","cost"):
+    if raw.get("goal") in ("finish","kit","cost","full"):
         changes["goal"] = raw["goal"]
     for key, low, high in (("wait_a",0,1440),("wait_b",0,1440),("minutes",1,10080),
                            ("work",0,720),("budget",1,10000),("pickup",0,120)):
@@ -366,7 +367,7 @@ def schedule(body):
     if type(one_trip) is not bool:
         raise ValueError("请核对取件方式。")
     goal = body.get("goal","finish")
-    if goal not in ("finish","kit","cost"):
+    if goal not in ("finish","kit","cost","full"):
         raise ValueError("请确认优化目标。")
     rows = body.get("items")
     if not isinstance(rows,list) or not 1 <= len(rows) <= 5:
@@ -388,7 +389,9 @@ def schedule(body):
     scale=factors(body.get("records",[]))
     work = number(body.get("work"),0,720,"装配时长")
     minutes = number(body.get("minutes"),1,10080,"剩余时间")
-    budget = number(body.get("budget"),1,10000,"剩余预算")
+    budget = body.get("budget")
+    if type(budget) not in (float,int) or not 0<=budget<=10000 or round(budget,2)!=budget:
+        raise ValueError("剩余预算请填 0–10000 元，最多两位小数。")
     pickup = number(body.get("pickup"),0,120,"单次取件耗时")
     resources,source = load_resources()
     devices = []
@@ -448,10 +451,26 @@ def schedule(body):
                 in_order=all(list(seq)==sorted(seq) for r,seq in queues)))
     if not routes:
         raise ValueError("没有可排的设备组合。")
+    # A transparent dispatch heuristic: urgent types in list order, each sent
+    # to the machine finishing that batch first, without looking ahead.
+    clocks={r.id:(waits[r.id][1]+r.setup)*60 for r in devices}
+    queues={r.id:[] for r in devices}
+    for n in sorted(items,key=lambda i:(i not in needed,i)):
+        candidates=[]
+        for d,clock in clocks.items():
+            m=choices.get((n,d))
+            if m:
+                end=clock+math.ceil(m["seconds"]*scale.get(d,1))+300*(len(m["loads"])-1)
+                candidates.append((end,m["cost"],d))
+        end,_,d=min(candidates)
+        clocks[d]=end+300
+        queues[d].append(n)
+    dispatch=[(n,d) for d,seq in queues.items() for n in seq]
+    greedy=next(r for r in routes if [(b["part"],b["device"]) for b in r["batches"]]==dispatch)
     # Compare with the same devices and cost limit, preserving list order on each.
     def key(r):
         priorities = {"finish":("finish","kit","cost"),"cost":("cost","finish","kit"),
-                      "kit":("kit","finish","cost")}
+                      "kit":("kit","finish","cost"),"full":("full","finish","cost","kit")}
         return (not r["affordable"],max(0,r["cost"]-budget),max(0,r["finish"]-minutes),
                 *(r[k] for k in priorities[goal]), r["full"])
     best = min(routes,key=key)
@@ -465,14 +484,14 @@ def schedule(body):
     if other["affordable"] and items:
         suggestions.append(dict(label="请队友分批取" if one_trip else "只跑一趟",finish=other["alternative"],
                                 cost=other["cost"],changes={"one_trip":not one_trip}))
-    for target,title in (("finish","优先完工"),("cost","优先省钱")):
+    for target,title in (("finish","优先完工"),("cost","优先省钱"),("full","优先取齐")):
         if goal==target:continue
         old=goal
         goal=target
         candidate=min(routes,key=key)
         goal=old
-        if candidate["finish"]<best["finish"] or candidate["cost"]<best["cost"]:
-            suggestions.append(dict(label=title,finish=candidate["finish"],cost=candidate["cost"],changes={"goal":target}))
+        if candidate["finish"]<best["finish"] or candidate["cost"]<best["cost"] or (target=="full" and candidate["full"]<best["full"]):
+            suggestions.append(dict(label=title,full=candidate["full"],finish=candidate["finish"],cost=candidate["cost"],changes={"goal":target}))
     if not best["on_time"] and best["finish"]<=10080:
         suggestions.append(dict(label="至少延长 "+str(best["finish"]-minutes)+" 分钟",finish=best["finish"],cost=best["cost"],changes={"minutes":best["finish"]}))
     if not best["affordable"] and best["cost"]<=10000:
@@ -481,6 +500,8 @@ def schedule(body):
         b["measurement"] = choices[b["part"],b["device"]]
         for warning in dict.fromkeys(w for m in b["measurement"]["slices"].values() for w in m.get("warnings",[])):
             stats["warnings"].append(f"{b['part']} 号件 · {warning}")
-    return dict(best=best,baseline=baseline,fastest=fastest,source=source,waits=waits,goal=goal,one_trip=one_trip,support=support,
+    result = dict(best=best,baseline=baseline,greedy=greedy,fastest=fastest,source=source,waits=waits,goal=goal,one_trip=one_trip,support=support,
         checked=len(routes),tasks=tasks,factors=scale,suggestions=suggestions,stats=stats,generated_at=datetime.now(SHANGHAI).isoformat(timespec="seconds"),
         ready_now=not bool(needed.intersection(items)),work=work,minutes=minutes,budget=budget,pickup=pickup)
+    result["audit"]=verify(body,resources,choices,result)
+    return result

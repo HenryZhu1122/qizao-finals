@@ -36,7 +36,7 @@ function smartActions(out,plan){
   for(const a of plan.suggestions){
     const gain=plan.best.finish-a.finish;
     const b=smartButton(plan.one_trip&&a.changes.one_trip===false?"如果允许分批（仅对比）":a.label,()=>propose(a.changes));
-    b.append(make("span",a.finish+" 分钟 · ¥"+decimal(a.cost)+(gain?" · "+(gain>0?"早 ":"晚 ")+Math.abs(gain)+" 分钟":" · 同时完工")));
+    b.append(make("span",(a.full!=null?"取齐 "+a.full+" 分 · ":"")+"完成 "+a.finish+" 分 · ¥"+decimal(a.cost)+(gain?" · "+(gain>0?"早 ":"晚 ")+Math.abs(gain)+" 分钟":" · 同时完工")));
     box.append(b);
   }
   if(plan.best.batches.length){
@@ -73,6 +73,7 @@ function openOrder(team,hint=""){
   dialog.showModal();
   const school=schoolPlan,plan=team?teamPlan:current;
   const fail=t=>dialog.append(make("p",t,"error"));
+  if(team&&!plan?.audit?.verified)return fail("请先排程并通过复核。");
   if(team&&pending)return fail("有未确认的试算，请先确定采用哪份计划。");
   if(!plan||(!team&&inputsChanged())||!school||schoolTaskKey!==JSON.stringify(schoolFields()))return fail("请先完成排程并等取件时段更新，再打开草稿。");
   // 试装排程包含以后才可能开工的余盘，本次申请只包含待试装的首件。

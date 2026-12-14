@@ -283,7 +283,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         self.path = self.path.partition("?")[0]
-        resources = {"/guide.css":("guide.css","text/css"),"/guide.js":("guide.js","text/javascript"),
+        resources = {"/recovery.js":("recovery.js","text/javascript"),"/delivery.css":("delivery.css","text/css"),"/guide.css":("guide.css","text/css"),"/guide.js":("guide.js","text/javascript"),
                      "/smart.js":("smart.js","text/javascript"),"/":("index.html","text/html"),"/style.css":("style.css","text/css"),
                      "/app.js":("app.js","text/javascript"),"/studio.js":("studio.js","text/javascript"),
                      "/studio.css":("studio.css","text/css"),"/drawing.svg":("drawing.svg","image/svg+xml")}
