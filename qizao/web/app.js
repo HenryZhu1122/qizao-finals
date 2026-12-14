@@ -372,6 +372,10 @@ function syncRun() {
   $("unit").disabled=busy||!$("file").files.length;
 }
 
+function fittingDevices(mesh){
+  return mesh.devices.filter(d=>d.fits).map(d=>d.name+(d.angle%90?"（斜放 "+d.angle+"°）":""));
+}
+
 async function inspectUpload() {
   const version = ++checkVersion;
   const file = $("file").files[0];
@@ -387,7 +391,7 @@ async function inspectUpload() {
     if(version!==checkVersion) return false;
     const mesh = await post("/api/inspect",{stl,unit});
     if(version!==checkVersion) return false;
-    const fits = mesh.devices.filter(device=>device.fits).map(device=>device.name);
+    const fits = fittingDevices(mesh);
     outlet.replaceChildren(modelPreview(mesh),
       make("p",`${mesh.size.map(v=>Number(v.toFixed(3))).join(" × ")} mm · ${mesh.faces.toLocaleString("zh-CN")} 面`,"mesh-size"),
       make("p",fits.length ? `可摆放：${fits.join("、")}` : "超出当前设备的构建空间，请先确认单位或重新选择设备。",fits.length?"micro":"error"));
@@ -464,7 +468,9 @@ function renderPlate(route, size) {
   canvas.setAttribute("role","img");
   canvas.setAttribute("aria-label",`样盘俯视图，每盘 ${route.per_plate} 个外接矩形，方向 ${route.angle} 度`);
   const [bw,bd] = route.bed;
-  const [w,d] = route.angle ? [size[1],size[0]] : size;
+  const rad=route.angle*Math.PI/180;
+  const c=route.angle===90?0:Math.cos(rad), s=Math.sin(rad);
+  const w=size[0]*c+size[1]*s, d=size[0]*s+size[1]*c;
   const nx = Math.floor((bw - 12 + 8) / (w+8));
   const ctx = canvas.getContext("2d");
   const scale = Math.min(400/bw,110/bd);
@@ -478,8 +484,12 @@ function renderPlate(route, size) {
   for(let i=0;i<route.per_plate;i++){
     const px = x + (6+i%nx*(w+8))*scale;
     const py = y + (6+Math.floor(i/nx)*(d+8))*scale;
-    ctx.fillRect(px,py,w*scale,d*scale);
-    ctx.strokeRect(px,py,w*scale,d*scale);
+    ctx.save();
+    ctx.translate(px+size[1]*s*scale,py);
+    ctx.rotate(rad);
+    ctx.fillRect(0,0,size[0]*scale,size[1]*scale);
+    ctx.strokeRect(0,0,size[0]*scale,size[1]*scale);
+    ctx.restore();
   }
   return canvas;
 }
@@ -621,13 +631,14 @@ function render(plan, previous) {
   const outlet = $("result");
   const rec = plan.routes.find(x=>x.id===plan.recommended);
   const active = plan.routes.find(x=>x.id===selected);
+  const noRoute = !plan.completed&&!plan.routes.length;
   const result = make("section","","recommend"+(rec||plan.completed?"":" warn"));
-  result.append(make("b",plan.completed ? "全部件数已验收" : rec?`建议选择 ${rec.name}`:"目前的时间或预算不够"));
+  result.append(make("b",plan.completed ? "全部件数已验收" : noRoute?"没有可用的排盘方案":rec?`建议选择 ${rec.name}`:"目前的时间或预算不够"));
   result.append(make("p",plan.completed
     ? `已记录 ${plan.input.quantity} 件和实际花费 ¥${decimal(plan.input.progress.spent)}，无需安排新样盘。`
     : rec
     ? `按最长等待时间估算，距截止还剩 ${plan.input.minutes-rec.upper_minutes} 分钟，预算还剩 ¥${decimal(plan.input.budget-rec.cost)}。`
-    : "查看需要延长的期限或增加的预算，确认后可以复算。"));
+    : noRoute?"请查看下方的设备检查结果，核对单位、摆放方向和设备状态。":"查看需要延长的期限或增加的预算，确认后可以复算。"));
   if(active && plan.input.fit_minutes) result.append(make("p",fitNote(active,plan.input.fit_minutes)));
   if(rec && plan.input.milestone){
     const base = plan.candidates.find(r=>r.id===rec.id.split("-early-")[0]);
@@ -661,8 +672,8 @@ function render(plan, previous) {
     const beforeName = previous.routes.find(x=>x.id===previous.recommended)?.name || "无稳妥方案";
     const afterName = rec?.name || "无稳妥方案";
     const old = previous.input, now = plan.input;
-    const changes = ["件数","预算","全量期限","排队增量","停用设备","首批要求","并行权限","验收进度"].filter((_,i)=>{
-      const key = ["quantity","budget","minutes","delays","unavailable","requested_milestone","parallel","progress"][i];
+    const changes = ["件数","预算","全量期限","排队增量","停用设备","首批要求","并行权限","验收进度","自动支撑"].filter((_,i)=>{
+      const key = ["quantity","budget","minutes","delays","unavailable","requested_milestone","parallel","progress","support"][i];
       return JSON.stringify(old[key])!==JSON.stringify(now[key]);
     });
     if(changes.length) extras.push(make("p",`${changes.join("、")}有变化：${beforeName} → ${afterName}`,"change"));
@@ -709,6 +720,7 @@ function render(plan, previous) {
   trace.append(list,make("p",`设备条件来源：${plan.source}。导出的 JSON 含模型、排盘、配置和 G-code 的 SHA-256，以及每盘测量结果。`,"micro"));
   const selection = [];
   if(active){
+    for(const warning of active.warnings) selection.push(make("p",warning,"error"));
     selection.push(metrics(active,plan));
     if(active.id!==plan.recommended) selection.push(make("p",`正在查看 ${active.name} · ${labels[active.outcome]}`,"change"));
     for(const reason of active.reasons) selection.push(make("p",reason,"route-reason"));
@@ -722,7 +734,7 @@ function render(plan, previous) {
 function formInputs(){
   return {
     quantity:$("quantity").valueAsNumber,budget:$("budget").valueAsNumber,minutes:$("minutes").valueAsNumber,
-    fit_minutes:$("fit").checked?$("hold").valueAsNumber:0,
+    fit_minutes:$("fit").checked?$("hold").valueAsNumber:0,support:$("support").checked,
     parallel:!$("fit").checked && $("parallel").checked,unit:$("file").files.length ? $("unit").value : "mm",
     progress:$("recovery").checked ? {
       accepted:$("accepted").valueAsNumber,spent:$("spent").valueAsNumber,
@@ -901,6 +913,7 @@ $("handoff").addEventListener("click",()=>{
   const route = current.routes.find(r=>r.id===selected);
   const rows = [
     "起造加工核对单",current.generated_at,`设备条件来源  ${current.source}`,
+    `切片工艺  ${current.profile}`,
     `学校 3D 打印意向取件地点  ${$("campus-site").value || "待与工坊确认"}`,
     `模型  ${mesh.size.map(v=>Number(v.toFixed(3))).join(" × ")} mm，导出单位 ${mesh.unit}`,
     `任务  ${input.quantity} 件，预算 ¥${decimal(input.budget)}，全量期限 ${input.minutes} 分钟`,
@@ -908,6 +921,7 @@ $("handoff").addEventListener("click",()=>{
     "",route?`所选路线  ${route.name}（${labels[route.outcome]}）`:current.completed?"全部件数已验收":"当前未选出可核对路线"
   ];
   if(route){
+    rows.push(...route.warnings);
     if(input.fit_minutes) rows.push(fitNote(route,input.fit_minutes));
     rows.push(`预计全量  ${route.lower_minutes}–${route.upper_minutes} 分钟  估算费用 ¥${decimal(route.cost)}`);
     if(input.milestone) rows.push(`预计首批  ${route.first_lower}–${route.first_upper} 分钟`);
@@ -1046,7 +1060,7 @@ $("ask-agent").addEventListener("click",async()=>{
       showProgressDraft(feedback,prefix,result.model,result.update,{fields:JSON.stringify(fields),file:file||null});
     } else if(result.inspection) {
       const mesh = result.inspection;
-      const fits = mesh.devices.filter(device=>device.fits).map(device=>device.name);
+      const fits = fittingDevices(mesh);
       feedback.textContent=prefix+`已调用模型预检。外形 ${mesh.size.map(v=>Number(v.toFixed(3))).join(" × ")} mm。有效放置设备 ${fits.join("、")||"无"}。`;
     } else if(result.tool==="campus_service") {
       await syncSchool();
@@ -1181,10 +1195,11 @@ $("revision-run").addEventListener("click",async()=>{
     if (milestone && milestone.pieces>=target) throw Error("新版首批已覆盖全部件数，请将全量时限设为首批时限，并清空首批时限。");
     setBusy(true);
     message.textContent="正在用修正后的几何重新切片、比较设备与预算…";
-    const stl=await toBase64(file);
+    const [stl,original]=await Promise.all([toBase64(file),lastFile?toBase64(lastFile):null]);
     const fit_minutes=$("retest").checked ? $("hold").valueAsNumber : 0;
     const plan=await post("/api/revision",{...fields,fit_minutes,parallel:!fit_minutes && $("parallel").checked,original_quantity:fields.quantity,
       previous_sha256:previous.mesh.sha256,previous_geometry:previous.mesh.geometry_sha256,
+      ...(original?{previous_stl:original,previous_unit:previous.mesh.unit}:{}),
       replace_failed:replace,spent,minutes,milestone,stl,unit});
     const transfer=new DataTransfer();
     transfer.items.add(file);

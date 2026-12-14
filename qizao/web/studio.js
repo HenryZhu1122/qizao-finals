@@ -162,9 +162,11 @@ function appendPickupActions(card,plan,site){
   }
   if(site.matches_color){
     const copy=make("button","复制工坊询单","secondary");
+    const early=site.windows.filter(w=>w.parts?.length);
     const message=["您好，想咨询"+site.name+"的 3D 打印服务。",plan.material+" / "+plan.color+"，还需加工 "+plan.remaining+" 件。",
+      ...early.map(w=>w.label+"希望在 "+dayTime(w.to)+" 前拿到。"),
       ...plan.checkpoints.map(p=>p.label+"希望在 "+dayTime(p.due)+" 前拿到。"),
-      plan.checkpoints.length>1?"请问能否分批取件，换盘是否需要重新排队？":"请问预计什么时候能取齐？"].join("\n");
+      early.length||plan.checkpoints.length>1?"请问能否分批取件，换盘是否需要重新排队？":"请问预计什么时候能取齐？"].join("\n");
     copy.onclick=async()=>{
       if(plan!==schoolPlan||syncingSchool)return;
       try{await navigator.clipboard.writeText(message);copy.textContent="已复制，未发送"}

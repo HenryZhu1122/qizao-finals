@@ -69,6 +69,13 @@ assert "相同" in post("revision",dict(new,stl=base["stl"]),422)["error"]
 header_only=b64encode(b"updated header".ljust(80)+v1.read_bytes()[80:]).decode()
 assert "三角网格相同" in post("revision",dict(new,stl=header_only,
                                previous_geometry=old["mesh"]["geometry_sha256"]),422)["error"]
+pair = dict(previous_stl=base["stl"],previous_unit="mm")
+assert post("inspect",dict(pair,stl=header_only))["same_as_previous"]
+assert "三角网格相同" in post("revision",dict(new,**pair,stl=header_only),422)["error"]
+assert "不一致" in post("revision",dict(new,previous_stl=new["stl"]),422)["error"]
+compare = post("inspect",dict(pair,stl=new["stl"]))
+assert not compare["same_as_previous"] and compare["previous_opening"]["min_mm"]==9
+assert compare["opening"]["min_mm"]==11
 assert post("plan",dict(base,budget=1))["recommended"] is None
 assert post("inspect",{"unit":"mm"})["opening"] is None
 campus=json.load(urlopen(url+"/api/campus",timeout=30))

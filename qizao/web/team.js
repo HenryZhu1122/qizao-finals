@@ -1,10 +1,19 @@
 "use strict";
-let activeSteps=[],activeRecords=[];
+const recordsBySupport={false:[],true:[]};
+let activeSteps=[],activeRecords=recordsBySupport.false;
 let parts=[], working=false, demoTeam=false, teamPlan=null;
 const teamField=k=>$("team-"+k);
 const numberFields=["minutes","work","budget","pickup","wait_a","wait_b"];
 const teamChoice=()=>teamField("goal").value;
 const labelOf=id=>id==="small"?"A":"B";
+const supportMode=enabled=>enabled?"自动支撑":"无支撑";
+function syncCalibration(){
+  const support=teamField("support").checked;
+  activeRecords=recordsBySupport[support];
+  teamField("support-note").textContent="两种工艺的校准记录分开保留。当前"+supportMode(support)+"，沿用 "+activeRecords.length+" 条记录。切换后请重新计算。";
+}
+teamField("support").oninput=syncCalibration;
+syncCalibration();
 
 function teamSchoolFields(items=parts,plan=teamPlan){
   const sum=list=>list.reduce((n,p)=>n+p.qty,0);
@@ -111,7 +120,7 @@ function rows(){
 function settings(){
   const data={goal:teamChoice(),tasks:activeSteps,records:activeRecords};
   for(const k of numberFields) data[k]=teamField(k).value===""?null:teamField(k).valueAsNumber;
-  for(const k of ["off_a","off_b","one_trip"]) data[k]=teamField(k).checked;
+  for(const k of ["off_a","off_b","one_trip","support"]) data[k]=teamField(k).checked;
   return data;
 }
 async function calculate(){
@@ -150,7 +159,7 @@ function showTeam(plan){
   const gain=baseline.finish-best.finish;
   head.textContent=!best.affordable?"预算不足，还差 ¥"+decimal(best.cost-budget):
     (gain>0?"比清单顺序早 "+gain+" 分钟完工":(plan.one_trip?"一次取齐":"按当前条件")+"，"+(best.on_time?"可按时完成":"晚 "+(best.finish-minutes)+" 分钟"));
-  out.append(make("div",(demoTeam?"交龙校内赛案例":"多零件任务")+"　/　"+parts.length+" 种零件　·　限时 "+minutes+" 分钟　·　样机估算","case-name"),head);
+  out.append(make("div",(demoTeam?"交龙校内赛案例":"多零件任务")+"　/　"+parts.length+" 种零件　·　限时 "+minutes+" 分钟　·　样机估算　·　"+supportMode(plan.support),"case-name"),head);
   const stats=make("div","","plan-metrics");
   for(const [title,val] of [["装配开工",best.kit+" 分"],["全部取齐",best.full+" 分"],["全队完工",best.finish+" 分"],["估算费用","¥"+decimal(best.cost)]]){
     const tile=make("div");tile.append(make("small",title),make("strong",val));stats.append(tile);
@@ -162,6 +171,7 @@ function showTeam(plan){
     out.append(make("p","验车前要拿齐全部零件。"+condition+"，就能开始 "+work+" 分钟的装配。","case-desc"));
   }
   out.append(stats);
+  for(const warning of plan.stats.warnings) out.append(make("p",warning,"error"));
   const clockAt=n=>campusClock.format(new Date(Date.parse(plan.generated_at)+n*60000)).slice(0,-3);
   const clockLine=make("p","假设打完即可取件　"+clockAt(best.kit)+" 开工　·　"+clockAt(best.full)+" 取齐　·　"+clockAt(best.finish)+" 完成","micro");
   const compare=(v,subject)=>subject+(v===0?"不变":(v>0?"提前 ":"推迟 ")+Math.abs(v)+" 分钟");
@@ -223,7 +233,7 @@ function showTeam(plan){
     timeline("样机 "+labelOf(id),batch);
     for(const b of batch){
       const line="样机 "+labelOf(id)+" · "+b.part+" 号 "+name(b.part)+" × "+parts[b.part-1].qty+
-        "　"+b.loads.length+" 盘，预计第 "+b.earliest+"–"+b.end+" 分钟打完，¥"+decimal(b.cost);
+        "　"+b.loads.length+" 盘，旋转 "+b.measurement.angle+"°，预计第 "+b.earliest+"–"+b.end+" 分钟打完，¥"+decimal(b.cost);
       routeLines.push(line);ol.append(make("li",line));
     }
   }
@@ -244,7 +254,6 @@ function showTeam(plan){
   campusPanel.append(sites,Object.assign(make("a","查看取件安排 →"),{href:"#campus-live-title"}));
   lead.after(campusPanel);
   out.append(make("small",plan.source+"。同种零件同机连续打，换盘 5 分钟。"+(plan.one_trip?"全部打完后取一次":"队友可分批取件")+"，每次路程 "+pickup+" 分钟。学校地点单数与样机等待分开显示。"));
-  for(const warning of plan.stats.warnings) out.append(make("p",warning,"error"));
   const details=make("details");
   details.append(make("summary","查看 "+plan.checked+" 种排法的比较依据 · 新切片 "+plan.stats.fresh+" 次，复用 "+plan.stats.cached+" 次"));
   for(const [title,r] of [["本次推荐",best],["清单顺序",baseline],["最快取齐",fastest]]){
@@ -254,7 +263,8 @@ function showTeam(plan){
   out.append(details);
   const actions=make("div","","team-actions"), save=make("button","下载队友分工单","primary"),audit=make("button","导出比较记录","secondary");
   const list=parts.map(({file,...row})=>row);
-  save.onclick=()=>download(["起造 · 队伍加工清单",plan.generated_at,plan.source,...summary,sites.innerText,"意向取件点："+($("campus-site").value||"待确认"),
+  save.onclick=()=>download(["起造 · 队伍加工清单",plan.generated_at,plan.source,"切片工艺  "+supportMode(plan.support),...plan.stats.warnings,
+    ...summary,sites.innerText,"意向取件点："+($("campus-site").value||"待确认"),
     ...routeLines,"开工上界 "+best.kit+" 分钟，取齐上界 "+best.full+" 分钟，预计完成 "+best.finish+" 分钟，合计 ¥"+decimal(best.cost),
     plan.one_trip?"请与工坊确认等待、一次取齐时间和实际报价。":"请与工坊确认等待、能否分批取件和实际报价。"].join("\r\n"),"text/plain;charset=utf-8","起造-队伍分工单.txt");
   audit.onclick=()=>download(JSON.stringify({parts:list,plan,school:schoolPlan,selected_site:$("campus-site").value||null},null,2),"application/json","起造-多零件排程.json");
@@ -298,6 +308,7 @@ async function demo(){
   teamMode(true);lock(true);
   activeSteps=[];
   teamField("form").reset();
+  syncCalibration();
   teamPlan=null;
   teamField("off_b").checked=true;
   teamField("text").value="";
@@ -332,7 +343,7 @@ teamField("files").onchange=event=>{
     teamField("status").scrollIntoView({block:"center"});return;
   }
   activeSteps=[];
-  if(!add){parts=[];teamField("form").reset();teamField("text").value=""}
+  if(!add){parts=[];teamField("form").reset();syncCalibration();teamField("text").value=""}
   clearTeamChat();
   demoTeam=false;
   teamPlan=null;
@@ -444,7 +455,7 @@ function differences(trial){
 function trialSummary(plan){
   const r=plan.best;
   const margin=plan.minutes-r.finish;
-  return (plan.one_trip?"一次取齐":"可分批取件")+"。假设打完即可取，第 "+r.kit+" 分钟开工，第 "+r.full+" 分钟取齐，第 "+r.finish+" 分钟完成，估算 ¥"+decimal(r.cost)+
+  return (plan.one_trip?"一次取齐":"可分批取件")+" · "+supportMode(plan.support)+"。假设打完即可取，第 "+r.kit+" 分钟开工，第 "+r.full+" 分钟取齐，第 "+r.finish+" 分钟完成，估算 ¥"+decimal(r.cost)+
     "。"+(margin<0?"超时 "+(-margin)+" 分钟。":"还剩 "+margin+" 分钟。")+
     (r.affordable?"":"超预算 ¥"+decimal(r.cost-plan.budget)+"。");
 }
@@ -462,6 +473,7 @@ function renderTrial(){
   draft.append(make("strong","试算中使用的变更 · 尚未采用"),make("p",differences(preview).join("，")));
   if(preview.note)draft.append(make("p",preview.note));
   draft.append(make("p",trialSummary(preview.plan)));
+  for(const warning of preview.plan.stats.warnings)draft.append(make("p",warning,"error"));
   for(const [i,t] of preview.plan.best.steps.entries())draft.append(make("p",stepText(t,i,preview.list)));
   if(preview.plan.tasks.length)draft.append(make("small","分步工时替代原装配时长。并行步骤假设有独立人手。"));
   if(preview.campus)draft.append(make("strong",preview.campus));
@@ -475,10 +487,11 @@ function renderTrial(){
       parts=preview.list;
       for(const [key,value] of Object.entries(preview.opts)){
         if(key==="tasks"){activeSteps=value;continue}
-        if(key==="records"){activeRecords=value;continue}
-        if(key.startsWith("off_")||key==="one_trip") teamField(key).checked=value;
+        if(key==="records"){recordsBySupport[preview.opts.support]=value;continue}
+        if(key.startsWith("off_")||key==="one_trip"||key==="support") teamField(key).checked=value;
         else teamField(key).value=value??"";
       }
+      syncCalibration();
       teamChat.add("assistant","已采用："+differencesBefore+"。"+trialSummary(plan),"排程工具");
       dropTrial();
       rows();teamPlan=plan;
@@ -556,11 +569,11 @@ teamField("new-preview").onclick=async()=>{
     const qty=teamField("new-count").valueAsNumber,unit=teamField("new-unit").value;
     if(!file||!teamField("new-confirm").checked)throw Error("请上传新版，并确认余盘状态。");
     if(!Number.isInteger(qty)||qty<1||qty>16)throw Error("请填写 1–16 的待打数量。");
-    const inspect=async(f,u)=>post("/api/inspect",{stl:await toBase64(f),unit:u});
-    const before=await inspect(parts[i].file,parts[i].unit),after=await inspect(file,unit);
-    if(before.geometry_sha256===after.geometry_sha256)throw Error("与原版网格相同，请重新导出修改后的文件。");
-    const openings=before.opening && after.opening?
-      "中心开口采样 "+before.opening.min_mm+" → "+after.opening.min_mm+" mm，实际配合需试装。":
+    const [original,stl]=await Promise.all([toBase64(parts[i].file),toBase64(file)]);
+    const after=await post("/api/inspect",{stl,unit,previous_stl:original,previous_unit:parts[i].unit});
+    if(after.same_as_previous)throw Error("与原版网格相同，请重新导出修改后的文件。");
+    const openings=after.previous_opening && after.opening?
+      "中心开口采样 "+after.previous_opening.min_mm+" → "+after.opening.min_mm+" mm，实际配合需试装。":
       "没有可直接比较的中心开口，请另行核对配合尺寸。";
     trial.note=p.name+" · "+openings;
     Object.assign(p,{file,qty,unit,done:false});

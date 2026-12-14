@@ -75,6 +75,10 @@
             <label>剩余预算（元）<input id="team-budget" type="number" value="60" min="1" max="10000" required></label>
           </div>
           <div class="trip-row"><label class="check"><input type="checkbox" id="team-one_trip">只能一次取齐</label><small>待打的零件一起取，已拿齐的件照常使用。</small><button class="quiet" type="button" data-due="team-minutes">按日期换算截止时间</button></div>
+          <div class="trip-row">
+            <label class="check"><input type="checkbox" id="team-support" aria-describedby="team-support-note">为全部待打件启用自动支撑</label>
+            <small id="team-support-note" aria-live="polite"></small>
+          </div>
           <div class="team-machines">
             <label>样机 A 还需等（分）<input id="team-wait_a" type="number" min="0" max="1440" placeholder="默认 15–35"></label>
             <label class="check"><input id="team-off_a" type="checkbox">A 停用</label>
@@ -186,7 +190,9 @@
           <button type="button" class="primary" id="quick-run" disabled>计算工时和费用</button>
         <button type="button" class="quiet" data-due="minutes">按日期换算截止时间</button>
           <fieldset>
-            <legend>取件与试装</legend>
+            <legend>切片、取件与试装</legend>
+            <label class="check"><input id="support" type="checkbox">启用自动支撑</label>
+            <small>切换后请重新计算耗时和费用。打印前请与工坊核对摆放方向和支撑位置。</small>
             <label class="check"><input id="fit" type="checkbox">只先打一件，试装通过再开余盘</label>
             <label id="hold-label" hidden>预留试装（分钟，另算 5 分钟换盘）<input id="hold" type="number" min="1" max="240" value="15" required></label>
             <label class="check"><input id="parallel" type="checkbox" checked>允许两台设备并行加工</label>

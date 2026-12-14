@@ -11,8 +11,8 @@ import tempfile
 from time import monotonic
 
 from .engine import (MAX_BYTES, MAX_FACES, PROFILE, SHANGHAI, MATERIAL_PRICE,
-                     device_capacities, inspect_stl, load_resources, measure_plate,
-                     plate, slicer_path)
+                     placement, inspect_stl, load_resources, measure_plate,
+                     plate, slicer_path, support_setting)
 
 
 def number(value, low, high, label):
@@ -85,6 +85,16 @@ def continued_wait(text, ctx):
     return keys[0],int(match[1])*(60 if match[2]=="小时" else 1)
 
 
+def explanation_only(text):
+    """Quoted conditions in a request for an explanation are not new instructions."""
+    s = re.sub(r"\s+", "", text)
+    if re.search(r"只(?:需|要|想)?(?:解释|说明)", s):
+        return True
+    if re.search(r"(?:请|帮我|再|另外|只|先)(?:试算|重排|改为|改成)", s):
+        return False
+    return bool(re.search(r"为什么|不需要重排|(?:不要|别)改(?:动)?(?:清单|计划|方案|排程|[，。！？,]|$)", s))
+
+
 def explicit_updates(text,names):
     """Cross-check clearly stated facts. All edits remain pending until confirmed."""
     fields = {}
@@ -111,10 +121,15 @@ def explicit_updates(text,names):
     return fields
 
 
+def pickup_question(s):
+    return re.search(r"(?:能不能|可不可以|是否|能否|不是不|并非不|不一定|不确定)[^，。！？,]{0,6}(?:分批|分开|一次取齐|只能取一次)"
+                     r"|(?:(?:分批|分开)(?:去)?(?:取|拿)(?:件)?|一次取齐|只能取一次)[吗么]", s)
+
+
 def pickup_rule(text):
     """Match whole instructions before a positive substring can invert a refusal."""
     s = re.sub(r"\s+", "", text)
-    if re.search(r"(?:能不能|可不可以|是否|能否|不是不|并非不|不一定|不确定)[^，。！？,]{0,6}(?:分批|分开|一次取齐)|(?:分批(?:去)?取(?:件)?|一次取齐)[吗么]", s):
+    if explanation_only(s) or pickup_question(s) or "取消试算" in s:
         return None
     split = r"(?:分批|分开|分两次|分多次)(?:去|来)?(?:拿|取)(?:件|货)?"
     deny = r"(?:不可以|不允许|不支持|不方便|不希望|不能|不可|不要|不想|不准|不得|禁止|无法|没法|别|不)"
@@ -146,8 +161,11 @@ def team_draft(body, ask):
             isinstance(s, str) and 1 <= len(s) <= 80 for s in names):
         raise ValueError("请先加入零件。")
     ctx = conversation(body)
-    wait = continued_wait(text,ctx)
-    facts = explicit_updates(text,names)
+    read_only = explanation_only(text)
+    if read_only:
+        ctx["本轮意图"] = "只解释现有条件，保留当前清单和未采用的试算，只输出 answer。"
+    wait = None if read_only else continued_wait(text,ctx)
+    facts = {} if read_only else explicit_updates(text,names)
     rule = pickup_rule(text)
     if rule=="conflict":
         return dict(changes={},answer="你同时提到了两种取件方式。请确认要一次取齐，还是可以分批取件？",replace_part=None,check_pickup=False,discard=False)
@@ -189,7 +207,15 @@ def team_draft(body, ask):
         'budget是剩余打印预算元。goal仅在明确指定优先目标时填写，尽早联调为finish，装配先开工为kit，省钱为cost。'
         '小时转分钟。不能用队列人数推算时间，不能推算绝对时刻。无信息返回{}。',
         json.dumps({"parts":dict(enumerate(names,1)),**ctx,"message":text},ensure_ascii=False))
+    check_pickup = raw.get("check_pickup") is True or bool(re.search(
+        r"去哪[里儿]?取|哪.{0,6}(取件点|地点|工坊|有取件窗口)|开放时段|能赶上|赶得上|能按时|来得及|几点取",text))
+    if read_only:
+        # A model may repeat the quoted setting or request a new trial despite the instruction.
+        return dict(changes={},answer=short_answer(raw) or "未能生成解释，当前清单和试算保持不变。",
+                    replace_part=None,check_pickup=check_pickup,discard=False)
     changes = {}
+    if pickup_question(re.sub(r"\s+", "", text)):
+        raw.pop("one_trip",None)
     if rule is not None:
         raw.pop("discard",None)
     if facts and not raw.get("discard"):
@@ -231,14 +257,12 @@ def team_draft(body, ask):
     if "tasks" in raw and raw["tasks"] is not None:
         changes["tasks"]=steps(raw["tasks"],len(names))
         changes.pop("work",None)
-    check_pickup = raw.get("check_pickup") is True or bool(re.search(
-        r"去哪[里儿]?取|哪.{0,6}(取件点|地点|工坊|有取件窗口)|开放时段|能赶上|赶得上|能按时|来得及|几点取",text))
     return {"changes":changes,"answer":"" if changes else short_answer(raw),"replace_part":index,
             "check_pickup":check_pickup and not changes and index is None and raw.get("discard") is not True,
             "discard":raw.get("discard") is True}
 
 
-def measure_parts(items, resources):
+def measure_parts(items, resources, support=False):
     exe = slicer_path()
     if not exe:
         raise RuntimeError("切片器暂不可用。")
@@ -260,11 +284,10 @@ def measure_parts(items, resources):
             except ValueError as e:
                 raise ValueError(f"{i} 号件：{e}") from None
             for r in resources:
-                capacity = device_capacities(size,r)
-                per = min(max(capacity),MAX_FACES//len(faces))
+                angle,capacity = placement(size,r)
+                per = min(capacity,MAX_FACES//len(faces))
                 if not per:
                     continue
-                angle = capacity.index(max(capacity))*90
                 n,tail = divmod(item["qty"],per)
                 loads = [per]*n+([tail] if tail else [])
                 metrics = {}
@@ -274,7 +297,7 @@ def measure_parts(items, resources):
                         raise RuntimeError("组合切片超时，请减少品类或简化网格后重试。")
                     try:
                         value,cached = measure_plate(exe,Path(folder),plate(faces,size,r,angle,count),
-                                                     r,identity,timeout=min(remaining,20))
+                                                     r,identity,timeout=min(remaining,20),support=support)
                     except RuntimeError as e:
                         stats["warnings"].append(f"{i} 号件 · {r.name}：{e}")
                         break
@@ -338,6 +361,7 @@ def factors(records):
 
 
 def schedule(body):
+    support = support_setting(body)
     one_trip = body.get("one_trip",False)
     if type(one_trip) is not bool:
         raise ValueError("请核对取件方式。")
@@ -381,7 +405,7 @@ def schedule(body):
         devices.append(r)
     if not devices and items:
         raise ValueError("两台设备都无法接单，请确认至少一台可用。")
-    choices,stats = measure_parts(items,devices) if items else ({},{"fresh":0,"cached":0,"warnings":[]})
+    choices,stats = measure_parts(items,devices,support) if items else ({},{"fresh":0,"cached":0,"warnings":[]})
     routes = []
     # Each permutation with a divider uniquely identifies the two ordered queues.
     for order in permutations(items):
@@ -455,6 +479,8 @@ def schedule(body):
         suggestions.append(dict(label="预算至少调至 "+str(math.ceil(best["cost"]))+" 元",finish=best["finish"],cost=best["cost"],changes={"budget":math.ceil(best["cost"])}))
     for b in best["batches"]:
         b["measurement"] = choices[b["part"],b["device"]]
-    return dict(best=best,baseline=baseline,fastest=fastest,source=source,waits=waits,goal=goal,one_trip=one_trip,
+        for warning in dict.fromkeys(w for m in b["measurement"]["slices"].values() for w in m.get("warnings",[])):
+            stats["warnings"].append(f"{b['part']} 号件 · {warning}")
+    return dict(best=best,baseline=baseline,fastest=fastest,source=source,waits=waits,goal=goal,one_trip=one_trip,support=support,
         checked=len(routes),tasks=tasks,factors=scale,suggestions=suggestions,stats=stats,generated_at=datetime.now(SHANGHAI).isoformat(timespec="seconds"),
         ready_now=not bool(needed.intersection(items)),work=work,minutes=minutes,budget=budget,pickup=pickup)

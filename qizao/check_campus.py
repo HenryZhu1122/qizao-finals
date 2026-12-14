@@ -7,6 +7,35 @@ from .campus import campus_plan, campus_snapshot, pickup_window, pickup_reply
 from .engine import SHANGHAI
 
 
+def check_step_pickups(snapshot, now):
+    def plan(arrivals, tasks, deadline=360):
+        payload = dict(quantity=5, minutes=deadline, material_id=1, color_id=1, pickup_minutes=10,
+                       assembly=dict(deadline=deadline, work=0, requires_kit=False), tasks=tasks,
+                       arrivals=arrivals, ready_after={"全量":max(arrivals.values())})
+        return campus_plan(payload,snapshot,now)["sites"]
+
+    def trips(site):
+        return [(w["label"],w["from"][11:16],w["to"][11:16]) for w in site["windows"]]
+
+    tasks = [dict(name="装框",parts=[1],minutes=70),dict(name="联调",parts=[2],after=[1],minutes=10)]
+    site = plan({"1":20,"2":90},tasks,120)[0]
+    assert site["impact"]["finish_at"]=="2026-11-20T11:50:00+08:00"
+    assert trips(site)==[("1 号件","10:20","10:30"),("全量","11:30","12:00")]
+    # One trip, or both parts required by the same step, needs no early reminder.
+    assert len(plan({"1":90,"2":90},tasks)[0]["windows"])==1
+    assert len(plan({"1":20,"2":90},[dict(name="合装",parts=[1,2],minutes=10)])[0]["windows"])==1
+
+    # Group available parts, skip parts in hand (5) and ignore independent work.
+    parallel = [dict(name="布线",parts=[],minutes=20),dict(name="预装",parts=[1,2,5],minutes=20),
+                dict(name="联调",parts=[1,3],after=[1,2],minutes=10)]
+    site = plan({"1":10,"2":30,"3":70,"4":120},parallel)[0]
+    assert trips(site)==[("1、2 号件","10:30","10:40"),("3 号件","11:10","11:20"),("全量","12:00","16:00")]
+    # B115 closes at 11:30. A 10-minute trip starting at 11:25 must move to 13:00.
+    site = plan({"1":85,"2":240},tasks)[1]
+    assert trips(site)==[("1 号件","13:00","13:10"),("全量","14:00","16:00")]
+    assert len(plan({"1":85,"2":105},tasks)[1]["windows"])==1
+
+
 def run():
     snapshot = {
         "fetched_at":"2026-11-20T10:00:00+08:00",
@@ -20,6 +49,7 @@ def run():
         ]}]
     }
     now = datetime(2026,11,20,10,tzinfo=SHANGHAI)
+    check_step_pickups(snapshot, now)
     task = {"quantity":6,"minutes":260,"milestone":{"pieces":2,"minutes":125},"material_id":1,
             "color_id":1,"deadline_anchor":now.isoformat()}
     original = campus_plan(task,snapshot,now)

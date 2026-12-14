@@ -37,6 +37,11 @@ const path=require("node:path");
     await p.waitForSelector("#team-name-2");
     assert.equal(await p.inputValue("#team-name-1"),"spacer");
     await p.click(".wordmark");
+    p.once("dialog", async dialog=>{
+      assert.equal(dialog.type(),"confirm");
+      assert.match(dialog.message(),/替换当前多零件清单/);
+      await dialog.accept();
+    });
     await request("#team-demo","team");await synced();
     assert.equal(await p.evaluate(()=>teamPlan.best.finish),217);
     assert.ok(await p.evaluate(()=>schoolPlan.sites.some(s=>s.matches_color&&s.windows.length===2)));

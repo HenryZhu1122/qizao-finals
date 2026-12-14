@@ -14,15 +14,28 @@ from urllib import request
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
 
-from .engine import ROOT, MAX_BYTES, demo_stl, load_resources, plan, preflight, slicer_path
+from .engine import ROOT, MAX_BYTES, demo_stl, inspect_stl, load_resources, plan, preflight, slicer_path
 from .campus import campus_plan, campus_snapshot, pickup_reply
 from .team import pickup_note, schedule, team_draft, conversation, short_answer
 
 STATIC = ROOT / "web"
 MAX_BODY = 4 * 1024 * 1024
+MAX_PAIR_BODY = 2 * 4 * ((MAX_BYTES+2)//3) + 16384
 JOB_SLOTS = BoundedSemaphore(1)
 INSPECT_SLOTS = BoundedSemaphore(2)
 DEEPSEEK_URL = "https://api.deepseek.com/chat/completions"
+
+
+def decode_stl(encoded):
+    if not isinstance(encoded,str) or len(encoded)>4*((MAX_BYTES+2)//3):
+        raise ValueError("每份 STL 文件不得超过 2 MiB。")
+    try:
+        data = base64.b64decode(encoded,validate=True)
+    except (ValueError,binascii.Error):
+        raise ValueError("上传内容不是可读取的文件编码。") from None
+    if len(data)>MAX_BYTES:
+        raise ValueError("每份 STL 文件不得超过 2 MiB。")
+    return data
 
 
 class LocalServer(ThreadingHTTPServer):
@@ -318,7 +331,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             length = int(self.headers.get("Content-Length","0"))
-            if not 0 < length <= MAX_BODY:
+            compare = self.path in ("/api/inspect","/api/revision")
+            if not 0 < length <= (MAX_PAIR_BODY if compare else MAX_BODY):
                 self.send_json({"error":"请求过大或为空。"},413)
                 return
             payload = json.loads(self.rfile.read(length))
@@ -356,15 +370,14 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json({"fields":fields,"model":os.environ["QIZAO_MODEL_NAME"]})
                 return
             encoded = payload.get("stl")
-            if encoded is None:
-                data = demo_stl()
-            else:
-                if not isinstance(encoded,str) or len(encoded) > 4*((MAX_BYTES+2)//3):
-                    raise ValueError("STL 文件应小于 2 MiB。")
-                try:
-                    data = base64.b64decode(encoded,validate=True)
-                except (ValueError,binascii.Error):
-                    raise ValueError("上传内容不是可读取的文件编码。") from None
+            data = demo_stl() if encoded is None else decode_stl(encoded)
+            # Compare the complete meshes in this request only. Do not retain user files.
+            previous = None
+            if compare and "previous_stl" in payload:
+                original = decode_stl(payload["previous_stl"])
+                if self.path=="/api/revision" and sha256(original).hexdigest()!=payload.get("previous_sha256"):
+                    raise ValueError("原版文件与已计算方案不一致，请重新规划。")
+                previous = inspect_stl(original,payload.get("previous_unit","mm"))
             if self.path == "/api/revision":
                 old = payload.get("previous_sha256")
                 count = payload.get("original_quantity")
@@ -381,12 +394,12 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("有已验收件，请先核实旧版件是否仍适用。")
                 fields = {**payload,"quantity":target,"progress":{"accepted":0,"spent":payload.get("spent"),
                           "ready_in":old_progress.get("ready_in",{})}}
-                revised = plan(fields,data)
+                revised = plan(fields,data,previous[0] if previous is not None else None)
                 revised["revision"] = {"previous_sha256":old,"new_sha256":revised["mesh"]["sha256"],
                     "original_quantity":count,"failed":1,"replace_failed":replace,"new_quantity":target}
                 self.send_json(revised)
             elif self.path == "/api/inspect":
-                self.send_json(preflight(data,payload.get("unit","mm")))
+                self.send_json(preflight(data,payload.get("unit","mm"),previous))
             elif self.path == "/api/agent":
                 self.send_json(run_agent(payload,data))
             else:

@@ -147,12 +147,14 @@ def inspect_stl(data, unit="mm"):
     if scale != 1:
         facets = [tuple(tuple(v * scale for v in point) for point in face) for face in facets]
     edges = Counter()
-    for face in facets:
-        a, b, c = (tuple(round(v, 5) for v in point) for point in face)
+    for index,face in enumerate(facets,1):
+        # Rounding for edge matching can turn thin, valid facets into lines.
+        a,b,c = face
         u = [b[i] - a[i] for i in range(3)]
         v = [c[i] - a[i] for i in range(3)]
         if math.hypot(*(u[i-2]*v[i-1] - u[i-1]*v[i-2] for i in range(3))) < 1e-10:
-            raise ValueError("网格包含退化三角面。请在建模软件中修复后重新导出。")
+            raise ValueError(f"网格包含退化三角面（第 {index} 面）。请在建模软件中修复后重新导出。")
+        a,b,c = (tuple(round(v, 5) for v in point) for point in face)
         for edge in [(a,b),(b,c),(c,a)]:
             edges[edge] += 1
     bad = sum(1 for (a,b), n in edges.items() if n != 1 or edges.get((b,a)) != 1)
@@ -174,20 +176,65 @@ def stl_bytes(faces):
     return bytes(out)
 
 
-def device_capacities(size, resource):
-    orientations = [size, (size[1], size[0], size[2])]
-    return [math.prod(grid(s, resource.bed)) if s[2] <= resource.bed[2] else 0 for s in orientations]
+def footprint(size, angle):
+    """Conservative bounds of the input rectangle rotated around Z."""
+    w,d = size[:2]
+    if angle in (0,90):
+        return (w,d) if angle==0 else (d,w)
+    s,c = math.sin(math.radians(angle)),math.cos(math.radians(angle))
+    return w*c+d*s,w*s+d*c
+
+
+def placement(size, resource):
+    """Keep the original axis-aligned choice whenever it fits."""
+    if size[2] > resource.bed[2]:
+        return 0,0
+    for angles in ((0,90),(45,30,60,15,75)):
+        options = [(a,math.prod(grid(footprint(size,a),resource.bed))) for a in angles]
+        angle,capacity = max(options,key=lambda pair:pair[1])
+        if capacity:
+            return angle,capacity
+    return 0,0
 
 
 def mesh_signature(faces):
-    """Ignore binary headers, vertex order and translations after unit conversion."""
+    """0.01 mm bins for digest-only clients. Suppress float32 noise near half steps."""
     def triangle(face):
-        return tuple(sorted(tuple(round(x*100000) for x in point) for point in face))
+        return tuple(sorted(tuple(round(round(x,4)*100) for x in point) for point in face))
     digest = sha256()
     for face in sorted(map(triangle,faces)):
         for point in face:
             digest.update(struct.pack("<3q",*point))
     return digest.hexdigest()
+
+
+def same_mesh(first, second, tolerance=0.00005):
+    """Match normalized vertices, then check every triangle including multiplicity."""
+    if len(first)!=len(second):
+        return False
+    # A float32 translation can move a vertex across a rounding boundary.
+    # Search adjacent cells, checking actual distances rather than cell equality.
+    def cell(p):
+        return tuple(math.floor(v/tolerance) for v in p)
+
+    cells = {}
+    for tri in first:
+        for p in tri:
+            cells.setdefault(cell(p),set()).add(p)
+    matched = {}
+    for p in {p for tri in second for p in tri}:
+        x,y,z = cell(p)
+        if p in cells.get((x,y,z),()):
+            matched[p] = p
+            continue
+        nearby = (q for dx,dy,dz in product((-1,0,1),repeat=3)
+                  for q in cells.get((x+dx,y+dy,z+dz),()))
+        nearest = min(nearby,key=lambda q: math.dist(p,q),default=None)
+        if nearest is None or math.dist(p,nearest)>tolerance:
+            return False
+        matched[p] = nearest
+    return (Counter(tuple(sorted(tri)) for tri in first) ==
+            Counter(tuple(sorted(matched[p] for p in tri)) for tri in second))
 
 
 def center_opening(faces, size):
@@ -222,7 +269,7 @@ def center_opening(faces, size):
     return {"widths_mm": widths, "min_mm": min(widths)}
 
 
-def preflight(data, unit):
+def preflight(data, unit, previous=None):
     faces, size = inspect_stl(data, unit)
     resources, _ = load_resources()
     # Cap the preview payload independently of the mesh used for slicing.
@@ -231,13 +278,19 @@ def preflight(data, unit):
     if unit=="mm" and max(size)<5:
         for alternative in ("cm","in"):
             scaled = tuple(dimension*STL_UNITS[alternative] for dimension in size)
-            if any(any(device_capacities(scaled,r)) for r in resources):
+            if any(placement(scaled,r)[1] for r in resources):
                 suggestions.append({"unit":alternative,"size":scaled})
+    devices = []
+    for r in resources:
+        angle,count = placement(size,r)
+        devices.append({"name":r.name,"fits":bool(count),"angle":angle})
     return {"size":size, "faces":len(faces), "unit":unit, "preview":faces[::stride],
             "geometry_sha256":mesh_signature(faces),
+            "same_as_previous":previous is not None and same_mesh(previous[0],faces),
+            "previous_opening":center_opening(*previous) if previous is not None else None,
             "opening":center_opening(faces,size),
             "unit_alternatives":suggestions,
-            "devices":[{"name":r.name, "fits":any(device_capacities(size, r))} for r in resources]}
+            "devices":devices}
 
 
 def box(x, y, z):
@@ -274,17 +327,46 @@ def grid(size, bed):
 
 
 def plate(faces, size, resource, angle, n):
-    w, d, _ = size if angle == 0 else (size[1], size[0], size[2])
-    nx, _ = grid((w,d), resource.bed)
+    w,d = footprint(size,angle)
+    nx,ny = grid((w,d), resource.bed)
+    if n<1 or n>nx*ny or size[2]>resource.bed[2]:
+        raise ValueError("样盘超过设备预留边距后的构建空间。")
+    if angle==90:
+        faces = [tuple((size[1]-y,x,z) for x,y,z in face) for face in faces]
+    elif angle:
+        s,c = math.sin(math.radians(angle)),math.cos(math.radians(angle))
+        faces = [tuple((x*c+(size[1]-y)*s,x*s+y*c,z) for x,y,z in face) for face in faces]
     output = []
     for i in range(n):
         dx,dy = EDGE + i%nx*(w+GAP), EDGE + i//nx*(d+GAP)
-        output.extend(tuple((x+dx,y+dy,z) if angle == 0 else (size[1]-y+dx,x+dy,z)
-                            for x,y,z in face) for face in faces)
+        output.extend(tuple((x+dx,y+dy,z) for x,y,z in face) for face in faces)
     return stl_bytes(output)
 
 
-def slice_plate(exe, scratch, stl, resource, timeout=22):
+def support_setting(payload):
+    support = payload.get("support",False)
+    if type(support) is not bool:
+        raise ValueError("请确认是否启用自动支撑。")
+    return support
+
+
+def slicer_warnings(output, support):
+    """Translate PrusaSlicer warnings, never forward file names or CLI output."""
+    text = output.decode("utf-8",errors="replace").lower()
+    issues = [label for term,label in (
+        ("collapsing overhang","悬垂可能塌陷"),("low bed adhesion","底板附着不足"),
+        ("loose extrusions","悬空挤出"),("long bridging extrusions","桥接跨度大"),
+        ("floating bridge anchors","桥接端点悬空")) if term in text]
+    if issues or "print stability issues" in text or "consider enabling supports" in text:
+        risk = "、".join(issues) or "打印稳定性风险"
+        advice = "已启用自动支撑，仍需检查朝向和附着。" if support else "请检查朝向，尝试开启自动支撑后重算。"
+        if "enabling brim" in text:
+            advice += "请与工坊核对是否需要加裙边（Brim）。"
+        return ["切片警告："+risk+"。"+advice]
+    return ["切片器报告了其他警告，请先与工坊复核切片。"] if "print warning:" in text else []
+
+
+def slice_plate(exe, scratch, stl, resource, timeout=22, support=False):
     shape = f"0x0,{resource.bed[0]}x0,{resource.bed[0]}x{resource.bed[1]},0x{resource.bed[1]}"
     model = scratch / "plate.stl"
     output = scratch / "plate.gcode"
@@ -293,6 +375,7 @@ def slice_plate(exe, scratch, stl, resource, timeout=22):
     try:
         result = subprocess.run([
             exe, "--datadir", str(scratch / "settings"), "--load", str(PROFILE),
+            *(["--support-material"] if support else []),
             "--bed-shape", shape, "--max-print-height", str(resource.bed[2]), "--dont-arrange",
             *[arg for k,v in zip(("perimeter-speed","external-perimeter-speed","infill-speed","solid-infill-speed"),
                                  resource.speed) for arg in ("--"+k,str(v))],
@@ -315,19 +398,20 @@ def slice_plate(exe, scratch, stl, resource, timeout=22):
         if not seconds or not float(grams[1]):
             raise RuntimeError("切片结果未产生可用工时或材料用量。")
         return {"seconds":seconds, "grams":float(grams[1]), "engine":identity[1],
+                "support":support,"warnings":slicer_warnings(result.stdout,support),
                 "plate_sha256":sha256(stl).hexdigest(), "gcode_sha256":sha256(gcode).hexdigest(),
                 "profile_sha256":sha256(PROFILE.read_bytes()).hexdigest()}
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError("单次切片超时，请尝试较简单的模型。") from exc
 
 
-def measure_plate(exe, scratch, stl, resource, identity, timeout):
-    key = (identity,sha256(stl).digest(),resource.bed,resource.speed)
+def measure_plate(exe, scratch, stl, resource, identity, timeout, support=False):
+    key = (identity,sha256(stl).digest(),resource.bed,resource.speed,support)
     with SLICE_CACHE_LOCK:
         if key in SLICE_CACHE:
             SLICE_CACHE.move_to_end(key)
             return SLICE_CACHE[key], True
-    measured = slice_plate(exe,scratch,stl,resource,timeout=timeout)
+    measured = slice_plate(exe,scratch,stl,resource,timeout=timeout,support=support)
     with SLICE_CACHE_LOCK:
         SLICE_CACHE[key] = measured
         SLICE_CACHE.move_to_end(key)
@@ -476,6 +560,8 @@ def make_route(tracks, budget, minutes, milestone, spent):
         route_id += "-early-"+"_".join("-".join(str(b["pieces"]) for b in t["batches"]) for t in tracks)
         display += " · 提前开小盘"
     return {**old_fields,"id":route_id,"name":display,"tracks":tracks,
+            "warnings":list(dict.fromkeys(t["name"]+" · "+w for t in tracks
+                for m in t["measurements"] for w in m.get("warnings",[]))),
             "plates":sum(t["plates"] for t in tracks),"machine_seconds":sum(t["machine_seconds"] for t in tracks),
             "grams":round(sum(t["grams"] for t in tracks),2),"cost":cost,"remaining_cost":remaining_cost,
             "lower_minutes":earliest,"upper_minutes":latest,"first_lower":first_lower,"first_upper":first_upper,
@@ -516,7 +602,8 @@ def sequence_routes(track_options, budget, minutes, milestone, spent):
     return frontier(candidates,("cost","upper_minutes","first_upper","lower_minutes","first_lower"))
 
 
-def plan(payload, data):
+def plan(payload, data, previous_faces=None):
+    support = support_setting(payload)
     total,budget,minutes,unavailable,delays,requested_milestone,parallel,recovery = conditions(payload)
     quantity = recovery["remaining"] if recovery else total
     hold = payload.get("fit_minutes",0)
@@ -535,7 +622,8 @@ def plan(payload, data):
     unit = payload.get("unit","mm")
     faces,size = inspect_stl(data,unit)
     geometry = mesh_signature(faces)
-    if geometry == payload.get("previous_geometry"):
+    if (same_mesh(previous_faces,faces) if previous_faces is not None else
+            geometry == payload.get("previous_geometry")):
         raise ValueError("两版三角网格相同。请确认 CAD 已保存修改，再导出新版 STL。")
     exe = slicer_path()
     if quantity and not exe:
@@ -559,17 +647,13 @@ def plan(payload, data):
             if resource.id in unavailable:
                 failures.append({"resource":resource.id,"name":resource.name,"reason":"本次任务中停用"})
                 continue
-            # Registered selection rule: choose the denser in-plane placement per resource.
-            # Ties preserve the input orientation.
-            capacities = device_capacities(size,resource)
+            angle,capacity = placement(size,resource)
             trace.append({"tool":"check_resource","detail":
-                          f"{resource.name} · 原朝向可摆 {capacities[0]} 件 · 旋转 90° 可摆 {capacities[1]} 件"})
-            index = max(range(2),key=capacities.__getitem__)
-            capacity = capacities[index]
+                          f"{resource.name} · 旋转 {angle}° 可摆 {capacity} 件" if capacity else
+                          f"{resource.name} · 已检查水平、垂直及对角摆放，均超出构建空间"})
             if not capacity:
                 failures.append({"resource":resource.id,"name":resource.name,"reason":"模型超出预留边距后的构建空间"})
                 continue
-            angle = index*90
             per_plate = min(capacity,quantity,max(1,MAX_FACES//len(faces)))
             full, remainder = divmod(quantity,per_plate)
             required_sizes = dict.fromkeys([per_plate]+([remainder] if remainder else []))
@@ -587,7 +671,7 @@ def plan(payload, data):
                     break
                 try:
                     measured, reused = measure_plate(exe,scratch,plate(faces,size,resource,angle,count),resource,
-                                                     identity,timeout=min(22,remaining))
+                                                     identity,timeout=min(22,remaining),support=support)
                 except RuntimeError as exc:
                     incomplete = True
                     failures.append({"resource":resource.id,"name":resource.name,"reason":f"{count} 件样盘：{exc}"})
@@ -665,8 +749,8 @@ def plan(payload, data):
                     "opening":center_opening(faces,size),"geometry_sha256":geometry},
             "input":{"quantity":total,"budget":budget,"minutes":minutes,"delays":delays,
                      "unavailable":unavailable,"milestone":milestone,"requested_milestone":requested_milestone,
-                     "parallel":parallel,"progress":recovery,"fit_minutes":hold},
-            "profile":"PLA / 0.24 mm / 0.4 mm · 测试配置","source":source,
+                     "parallel":parallel,"progress":recovery,"fit_minutes":hold,"support":support},
+            "profile":"PLA / 0.24 mm / 0.4 mm · 测试配置 · "+("自动支撑" if support else "无支撑"),"source":source,
             "material_yuan_per_gram":MATERIAL_PRICE,"generated_at":datetime.now(SHANGHAI).isoformat(timespec="seconds"),
             "completed":quantity==0,"recommended":chosen["id"] if chosen else None,
             "routes":[r for r in routes if r["id"] in visible],

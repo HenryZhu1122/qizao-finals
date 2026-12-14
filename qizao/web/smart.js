@@ -75,10 +75,15 @@ function openOrder(team,hint=""){
   const fail=t=>dialog.append(make("p",t,"error"));
   if(team&&pending)return fail("有未确认的试算，请先确定采用哪份计划。");
   if(!plan||(!team&&inputsChanged())||!school||schoolTaskKey!==JSON.stringify(schoolFields()))return fail("请先完成排程并等取件时段更新，再打开草稿。");
-  const rows=team?plan.best.batches.map(b=>parts[b.part-1]):[{file:lastFile,name:$("model-name").textContent,unit:$("unit").value,qty:plan.input.quantity-(plan.input.progress?.accepted||0)}];
+  // 试装排程包含以后才可能开工的余盘，本次申请只包含待试装的首件。
+  const remaining=team?0:plan.input.quantity-(plan.input.progress?.accepted||0);
+  const firstOnly=!team&&plan.input.fit_minutes>0&&remaining>1;
+  const trialNote=firstOnly?"本次仅打印 1 件试装，余下 "+(remaining-1)+" 件待验收通过后另行申请。":"";
+  const rows=team?plan.best.batches.map(b=>parts[b.part-1]):[{file:lastFile,name:$("model-name").textContent,unit:$("unit").value,qty:firstOnly?1:remaining}];
   if(!rows.length||!rows[0].qty)return fail("没有待打零件。");
   const isSample=team?demoTeam:!lastFile||!!trialFile;
   if(isSample)dialog.append(make("p","案例预览 · 不导出示例订单，请使用本人真实图纸。","error"));
+  if(firstOnly)dialog.append(make("p",trialNote+"试装通过后，请回到当前任务登记验收并重新排程。"));
   const brief=make("textarea");brief.value=hint;brief.placeholder="例如：学创C101，白色，孔朝上，想分批取件";brief.maxLength=400;
   smartLabel(dialog,"用一句话填写地点、颜色和工艺备注",brief);
   const tip=make("p","","micro");
@@ -89,13 +94,15 @@ function openOrder(team,hint=""){
       const log=team?teamChat:singleChat;
       log.record("申请要求",brief.value.trim());
       const d=await post("/api/order-note",{brief:brief.value.trim()});
+      if(!dialog.open||!dialog.contains(fill))return;
       log.record("申请草稿",JSON.stringify(d,null,2));
       const match=(e,v)=>[...e.options].filter(o=>o.value.includes(v)||v.includes(o.value));
       let missed=[];
       if(d.site){const a=match(site,d.site);if(a.length===1){site.value=a[0].value;colors()}else missed.push("地点")}
       if(d.color){const a=match(color,d.color);if(a.length===1)color.value=a[0].value;else missed.push("颜色")}
-      note.value=(d.note||"").slice(0,80);
-      tip.textContent="DeepSeek 已试填，请逐项核对。"+(missed.length?missed.join("、")+"未匹配，保留默认值，请手选。":"");update();
+      note.value=(d.note||"").slice(0,note.maxLength);
+      tip.textContent="DeepSeek 已试填，请逐项核对。"+(missed.length?missed.join("、")+"未匹配，保留默认值，请手选。":"")+
+        (d.note?.length>note.maxLength?"备注过长，已截短，请核对。":"");update();
     }catch(e){tip.textContent=e.message}finally{fill.disabled=false}
   },"primary");
   dialog.append(fill,tip);
@@ -106,15 +113,17 @@ function openOrder(team,hint=""){
   const preferred=$("campus-site").value||earliestSite(school)?.name;
   if(preferred&&[...site.options].some(o=>o.value===preferred))site.value=preferred;
   function colors(){color.replaceChildren();for(const c of material.colors.filter(c=>c.sites.includes(site.value)))color.add(new Option(c.name,c.name));if([...color.options].some(o=>o.value===school.color))color.value=school.color}
-  colors();note.maxLength=80;
-  smartLabel(dialog,"打印地点",site);smartLabel(dialog,material.name+" · 材料颜色",color);smartLabel(dialog,"工艺备注（可空）",note);
+  colors();note.maxLength=80-trialNote.length;
+  smartLabel(dialog,"打印地点",site);smartLabel(dialog,material.name+" · 材料颜色",color);
+  smartLabel(dialog,firstOnly?"补充工艺备注（可空，最多 "+note.maxLength+" 字）":"工艺备注（可空）",note);
   const list=rows.map(x=>({name:x.file?.name||x.name,qty:x.qty,unit:x.unit}));
   const sheet=make("pre"),status=make("p","","micro");
-  function data(){return {version:1,site:site.value,material:material.name,color:color.value,note:note.value,files:list}}
+  function data(){return {version:1,site:site.value,material:material.name,color:color.value,note:trialNote+note.value,files:list}}
   function update(){
     const x=school.sites.find(s=>s.name===site.value);
-    if(!isSample&&list.every(x=>x.unit==="mm")&&material.name==="PLA")dialog.dataset.draft=JSON.stringify(data());
-    sheet.textContent=[site.value+" · "+material.name+" · "+color.value,...list.map(x=>x.name+" × "+x.qty+" ("+x.unit+")"),note.value].join("\n");
+    const draft=data();
+    if(!isSample&&list.every(x=>x.unit==="mm")&&material.name==="PLA")dialog.dataset.draft=JSON.stringify(draft);
+    sheet.textContent=[draft.site+" · "+draft.material+" · "+draft.color,...draft.files.map(x=>x.name+" × "+x.qty+" ("+x.unit+")"),draft.note].join("\n");
     status.textContent="排队 "+(x?.queue_count??"未知")+" 单。"+(school.color!==color.value?"颜色已变，请在校园取件重新核对时段。":x?.impact?campusOutcome(x):"请向工坊核实取件时间。");
   }
   site.onchange=()=>{colors();update()};note.oninput=color.onchange=update;update();

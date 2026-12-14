@@ -22,6 +22,22 @@ def run():
     assert not ask("联调要 90 分钟")["changes"]
     assert not ask("A 要等 90 分钟")["changes"]
     assert not ask("B 要等 90 分钟还是 20 分钟？")["changes"]
+    # A model can quote an instruction as a tool argument while explaining a pending trial.
+    def noisy_answer(prompt,payload):
+        assert "本轮明确变更" not in json.loads(payload)
+        return {"answer":"这是取件限制。","one_trip":True,"wait_b":90,"discard":True,"replace_part":1}
+    for text in ("只解释为什么只能取一次，别改清单","为什么不能分批取件？",
+                 "只解释 1 号件换版后为什么要一次取齐","只说明一次取齐和可以分批取件的区别"):
+        assert ask(text,noisy_answer)=={"answer":"这是取件限制。","changes":{},"replace_part":None,
+                                        "discard":False,"check_pickup":False}
+    for text in ("是否可以分批取件","可以分批取件吗？","只能取一次吗？","不是不可以分批取件"):
+        assert not ask(text,lambda *_:{"one_trip":False})["changes"]
+    assert ask("不可以分批取件",lambda *_:{"one_trip":False})["changes"]=={"one_trip":True}
+    assert ask("如果只能取一次呢？")["changes"]=={"one_trip":True}
+    assert ask("不可以分批取件，别改预算")["changes"]=={"one_trip":True}
+    assert ask("只能取一次，先试算，别改清单")["changes"]=={"one_trip":True}
+    assert ask("别改清单，查一下按开放时段来得及吗？",noisy_answer)["check_pickup"]
+    assert ask("取消试算，撤回只能取一次",lambda *_:{"discard":True})["discard"]
     wait_only=lambda *_:{"wait_b":20}
     assert ask("B 恢复接单，再等20分钟",wait_only)["changes"]=={"wait_b":20,"off_b":False}
     assert "off_b" not in ask("B 没恢复接单，再等20分钟",wait_only)["changes"]

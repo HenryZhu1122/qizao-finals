@@ -188,6 +188,31 @@ def pickup_impact(windows, reserve, anchor, now, work, requires_kit, deadline):
             "margin":math.floor(((anchor+timedelta(minutes=deadline))-end).total_seconds()/60)}
 
 
+def step_pickups(timing, arrivals, slots, anchor):
+    """Group parts needed before the final trip, keeping each planned start feasible."""
+    full = max(arrivals.values(), default=0)
+    needed = {}
+    for step in sorted(timing, key=lambda step: step["start"]):
+        if step["start"] >= full:
+            break
+        for part in step["parts"]:
+            if part in arrivals:  # Parts already in hand have no arrival.
+                needed.setdefault(part, step["start"])
+
+    trips = []
+    while needed:
+        due = min(needed.values())
+        # Collect all available parts on the trip for the earliest outstanding step.
+        parts = sorted(part for part in needed if arrivals[part] <= due)
+        slot = max((slots[part] for part in parts), key=lambda w: w["from"])
+        end = min(datetime.fromisoformat(slot["to"]), anchor + timedelta(minutes=due))
+        trips.append({**slot, "parts":parts, "label":"、".join(map(str,parts))+" 号件",
+                      "to":end.isoformat(timespec="seconds")})
+        for part in parts:
+            del needed[part]
+    return trips
+
+
 def pickup_reply(plan):
     """Ground timing claims in a fresh check, never in the model's arithmetic."""
     if not plan["remaining"]:
@@ -266,6 +291,7 @@ def campus_plan(payload, snapshot=None, now=None):
         impact = pickup_impact(windows,pickup_minutes,anchor,now,**team) if available and team and ready else None
         if tasks and available and impact:
             actual={}
+            slots={}
             for part,minute in arrivals.items():
                 start=max(now,anchor+timedelta(minutes=minute))
                 win=pickup_window(site["hours"],start,anchor+timedelta(minutes=team["deadline"]),period,pickup_minutes)
@@ -273,6 +299,7 @@ def campus_plan(payload, snapshot=None, now=None):
                 if not when:
                     impact=None
                     break
+                slots[int(part)]=win
                 actual[int(part)]=math.ceil((datetime.fromisoformat(when)-anchor).total_seconds()/60)+pickup_minutes
             if impact:
                 timing=run_steps(tasks,actual)
@@ -280,8 +307,10 @@ def campus_plan(payload, snapshot=None, now=None):
                 impact.update(finish_at=(anchor+timedelta(minutes=finish)).isoformat(timespec="seconds"),
                               kit_at=(anchor+timedelta(minutes=min(x["start"] for x in timing))).isoformat(timespec="seconds"),
                               margin=team["deadline"]-finish,steps=timing)
+                if impact["margin"] >= 0 and all(w["status"]=="overlap" for w in slots.values()):
+                    windows[:0] = step_pickups(timing,actual,slots,anchor)
         has_window = all(w["status"]=="overlap" for w in windows)
-        if impact and impact["margin"] < 0:
+        if (impact and impact["margin"] < 0) or (tasks and ready and not impact):
             has_window = False
         alternatives = [c for c in material["colors"] if name in c["sites"] and c!=color]
         edits = {}
