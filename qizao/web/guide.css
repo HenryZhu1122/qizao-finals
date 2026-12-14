@@ -1,0 +1,80 @@
+body,body[data-view=home]{background:#f7f7f6;--green:#981533;--ink:#232632}
+.top{border-top:3px solid #941430}
+.brand{min-height:68px}
+#tour-toggle,#skip-tour,#walk button,.tour-card{font-family:inherit;cursor:pointer}
+#tour-toggle,#skip-tour,#walk button{background:none;border:0;color:var(--green);padding:6px;font-size:14px}
+#tour-toggle{border:1px solid #ead6da;border-radius:8px;padding:7px 13px;white-space:nowrap}
+#tour-toggle:hover,#walk-tabs button:hover{background:#fbeff1}
+#drop{border:1px solid #e8e1da;background:linear-gradient(105deg,#fcfaf7,#f0ece9 60%);margin:22px 0 0;min-height:360px}
+#drop:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#72382c21 1px,transparent 1px);background-size:15px 15px;mask-image:linear-gradient(120deg,#000,transparent 34%);z-index:-1}
+.banner-copy{padding:34px 0 34px 4%;width:57%}
+.banner h1{font:800 clamp(32px,3.55vw,50px)/1.26 "Microsoft YaHei","PingFang SC",sans-serif;letter-spacing:-.025em;margin:14px 0 12px}
+.banner .kicker{display:flex;align-items:center;gap:10px;letter-spacing:.11em}
+.kicker:before{content:"";display:inline-block;width:25px;height:3px;background:var(--green)}
+.drawing{width:48%;right:1%;height:97%;top:1%;mix-blend-mode:normal}
+.plate-caption{position:absolute;right:22px;bottom:12px;padding:5px 12px;border-radius:6px;background:#ffffffdc;letter-spacing:.05em;color:#524947;font-size:12px}
+.start-actions{display:flex;flex-wrap:wrap;margin-top:22px}
+#team-demo{order:-1;background:var(--green);color:white;border-color:var(--green);box-shadow:0 4px 12px #88132a22}
+#upload-all{color:#372f30;background:white;border-color:#d7ceca}
+body:not([data-view=home]) #launch,body:not([data-view=work]) #walk,[hidden]#walk,[hidden]#launch,body:has(#launch:not([hidden])) .quick-start{display:none}
+.launch-title,#walk-row,.walk-body,#walk-tabs{display:flex;gap:14px;align-items:center}
+.launch-title{margin:23px 0 12px}
+.launch-title h2,.block-title h2{font-size:21px;margin:0}
+.launch-title span,.tour-card span{color:#616572;font-weight:400;font-size:14px}
+#skip-tour,#walk-end{margin-left:auto}
+#tour-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:26px}
+.tour-card{min-width:0;display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;background:#fff;border:1px solid #e5e3df;padding:19px 20px;box-shadow:0 5px 14px #33222205;border-radius:14px;color:var(--green);transition:.18s}
+.tour-card small{font:600 13px monospace;color:#967b72}
+.tour-card strong,.tour-card span{grid-column:1/-1}
+.tour-card strong{font-size:18px;color:var(--ink);margin:12px 0 4px}
+.tour-card:hover:not(:disabled){border-color:#b56576;transform:translateY(-3px);box-shadow:0 8px 20px #62203010;background:#fffdfd}
+#walk{position:sticky;top:4px;z-index:8;background:white;box-shadow:0 4px 18px #35202510;border-radius:14px;border:1px solid #e4dada;margin:0 0 14px;overflow:hidden}
+#walk-row,.walk-body{padding:8px 18px}
+#walk-row strong{color:var(--green);margin-right:16px}
+#walk-tabs button{padding:6px 15px;color:#454957;border-radius:7px}
+#walk-tabs button[aria-pressed=true],#walk-go{background:var(--green);color:white}
+.walk-body{background:#fbf1ee;font-size:14px;color:#542731;justify-content:space-between}
+#walk #walk-go{background:var(--green);color:white;white-space:nowrap;padding:8px 15px;border-radius:8px}
+body:has(#walk:not([hidden])) :is(#team,#team-chat,#team-result,#team-replacement,#team-draft,#team-status){scroll-margin-top:135px}
+#finish-chart{padding:14px 16px;border:1px solid #ebe6e4;border-radius:10px;margin:14px 0}
+#finish-chart>div{display:grid;grid-template-columns:65px auto 62px;gap:12px;align-items:center;font-size:14px;margin-bottom:6px}
+#finish-chart b{text-align:right}
+#finish-chart div div{position:relative;border-radius:3px;background:#f2f1ef}
+#finish-chart div div:after{content:"";position:absolute;left:var(--due);top:-4px;bottom:-4px;border-left:2px dashed #663d2a}
+#finish-chart i{display:block;background:#b9c0cb;height:10px;border-radius:3px}
+#finish-chart>div:nth-child(2) i{background:var(--green)}
+#finish-chart small{color:var(--muted);font-size:12px}
+@media(max-width:1030px){
+ .brand .connection{display:none}.brand nav{gap:16px}
+ #tour-cards{grid-template-columns:repeat(2,1fr)}
+ .banner .sub{font-size:15px}.banner-copy{padding-left:3%}
+ #walk-tabs{gap:4px}
+}
+@media(max-width:760px){
+ .brand{gap:8px;flex-wrap:wrap;padding:10px 0}
+ .brand nav{order:3;width:100%;justify-content:space-between}
+ .brand nav a:first-child{display:block}
+ #tour-toggle{margin-left:auto;font-size:13px;padding:5px 10px}
+ .brand .school-tag{display:block;font-size:10px}
+ #drop{margin-top:14px}
+ .banner-copy{width:auto;padding:20px 16px 0}
+ .banner h1{font-size:clamp(23px,6.8vw,38px)}
+ .banner .sub{font-size:14px}
+ .start-actions{margin:14px 0 9px}
+ #team-demo,#upload-all{padding:11px 8px;font-size:14px}
+ .drawing{width:100%;margin:6px 0 24px;height:clamp(160px,47vw,232px)}
+ .plate-caption{font-size:10px;bottom:6px;right:10px}
+ .launch-title{flex-wrap:wrap;gap:2px;margin:16px 0 10px}
+ .launch-title span{order:3;width:100%;font-size:12px}
+ .launch-title h2{font-size:18px}
+ #tour-cards{gap:8px;margin-bottom:18px}
+ .tour-card{padding:12px}
+ .tour-card span{font-size:13px;line-height:1.5}
+ .tour-card strong{font-size:16px;margin:6px 0 3px}
+ #walk-row strong{display:none}
+ #walk-row,.walk-body{gap:5px;padding:6px 8px;font-size:12px}
+ #walk #walk-tabs button,#walk #walk-end,#walk #walk-go{padding:6px 4px;font-size:12px;white-space:nowrap}
+ #walk-row{flex-wrap:wrap}
+ #walk-tabs{gap:2px}
+}
+@media(max-height:520px){#walk{position:static}}

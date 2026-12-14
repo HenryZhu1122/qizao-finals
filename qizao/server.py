@@ -270,7 +270,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         self.path = self.path.partition("?")[0]
-        resources = {"/smart.js":("smart.js","text/javascript"),"/":("index.html","text/html"),"/style.css":("style.css","text/css"),
+        resources = {"/guide.css":("guide.css","text/css"),"/guide.js":("guide.js","text/javascript"),
+                     "/smart.js":("smart.js","text/javascript"),"/":("index.html","text/html"),"/style.css":("style.css","text/css"),
                      "/app.js":("app.js","text/javascript"),"/studio.js":("studio.js","text/javascript"),
                      "/studio.css":("studio.css","text/css"),"/drawing.svg":("drawing.svg","image/svg+xml")}
         if self.path == "/helper.zip":

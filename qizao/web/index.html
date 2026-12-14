@@ -10,26 +10,32 @@
   <script src="/team.js" defer></script>
   <script src="/studio.js" defer></script>
 <script src="/smart.js" defer></script>
+  <link href="/guide.css" rel="stylesheet">
+  <script src="/guide.js" defer></script>
 </head>
 <body data-view="home">
   <header class="top"><div class="wrap brand">
     <a class="wordmark" href="#start" aria-label="起造 · 返回首页"><svg width="36" height="39" viewBox="0 0 36 39" aria-hidden="true"><path fill="currentColor" d="M18 0 35 9 18 18 1 9ZM1 13l15 8v7L1 20Zm34 0v7l-15 8v-7ZM1 24l17 9 17-9v6l-17 9-17-9Z"/></svg>起造</a>
     <span class="school-tag">上海交通大学<br>校园 3D 打印助手</span>
     <nav><a href="#start">首页</a><a href="#desk">当前任务</a><a href="#campus">校园取件</a><a href="https://make.sjtu.edu.cn/thdprint/upload" target="_blank" rel="noopener">学校下单 ↗</a></nav>
-    <span id="connection" class="connection">连接中…</span>
+    <button id="tour-toggle" type="button">使用指南</button><span id="connection" class="connection">连接中…</span>
   </div></header>
   <main class="wrap" id="start">
     <section class="banner" id="drop">
-      <div class="banner-copy"><p class="kicker">上海交通大学　 /　 校园工坊</p>
-      <h1>校内 3D 打印<br><em>先算好交付时间</em></h1>
-      <p class="sub">上传零件，看看先打哪个、何时能装、去哪取。</p>
+      <div class="banner-copy"><p class="kicker">交龙校内赛　 /　 备赛任务</p>
+      <h1>距验车还有 4 小时<br><em>6 个零件，来得及吗？</em></h1>
+      <p class="sub">让起造安排打印顺序、分批取件和装配时间。</p>
       <div class="start-actions">
         <button type="button" class="upload" id="upload-all" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>上传 STL</button>
         <input type="file" id="unified" multiple accept=".stl" hidden>
         <button type="button" id="team-demo" disabled>试用交龙案例　→</button>
       </div>
       <p class="tip" id="drop-note" role="status">可拖入 1–5 个 STL，每个限 2 MiB。请勿上传保密图纸。</p></div>
-      <img src="/hero.webp" alt="3D 打印的支架、框和垫块" class="drawing">
+      <div class="plate-caption">模型预览　 /　 PLA　 ·　 3 种 × 2 件</div><img src="/hero.webp" alt="3D 打印的支架、框和垫块" class="drawing">
+    </section>
+    <section id="launch" aria-label="快速体验">
+      <div class="launch-title"><h2>第一次用起造？</h2><span>从任一步开始，使用内置 STL 和模拟排队时间</span><button id="skip-tour">收起引导</button></div>
+      <div id="tour-cards"></div>
     </section>
     <section id="campus" aria-labelledby="desk-live">
       <div class="block-title"><h2 id="desk-live">校园工坊</h2><span id="campus-clock" role="status">读取学校数据中…</span><button id="pulse" type="button">刷新</button></div>
@@ -38,7 +44,10 @@
         <a target="_blank" rel="noopener" href="https://jwc.sjtu.edu.cn/info/1252/127301.htm">交大校历 ↗</a>
         <a target="_blank" rel="noopener" href="https://make.sjtu.edu.cn/">学创加工平台 ↗</a></div>
     </section>
-    <div class="path"><a href="#start">← 返回首页</a><span id="view-title"></span><a href="#desk" id="back-job">回到当前任务 →</a></div><div id="desk" class="mode-strip">
+    <div class="path"><a href="#start">← 返回首页</a><span id="view-title"></span><a href="#desk" id="back-job">回到当前任务 →</a></div><aside id="walk" aria-label="交龙案例引导" hidden>
+      <div id="walk-row"><strong>交龙案例</strong><div id="walk-tabs"></div><button id="walk-end">退出引导</button></div>
+      <div class="walk-body"><span id="walk-tip" role="status"></span><button id="walk-go"></button></div>
+    </aside><div id="desk" class="mode-strip">
       <div><b id="current-label">当前模型</b><span id="model-name">内置展示支架</span><small id="source">演示设备与费率</small></div>
       <div class="mode-buttons">
         <button type="button" class="secondary" id="use-own" disabled>上传单个 STL</button>
