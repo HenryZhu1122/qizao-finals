@@ -35,7 +35,7 @@ function smartActions(out,plan){
   box.append(make("h3","还有哪些选择？"),make("small","样机试算，不含闭馆等待。点击后核对校内时段，确认再改。"));
   for(const a of plan.suggestions){
     const gain=plan.best.finish-a.finish;
-    const b=smartButton(a.label,()=>propose(a.changes));
+    const b=smartButton(plan.one_trip&&a.changes.one_trip===false?"如果允许分批（仅对比）":a.label,()=>propose(a.changes));
     b.append(make("span",a.finish+" 分钟 · ¥"+decimal(a.cost)+(gain?" · "+(gain>0?"早 ":"晚 ")+Math.abs(gain)+" 分钟":" · 同时完工")));
     box.append(b);
   }
@@ -86,7 +86,10 @@ function openOrder(team,hint=""){
     if(!brief.value.trim())return;
     fill.disabled=true;tip.textContent="正在读取你的要求…";
     try{
+      const log=team?teamChat:singleChat;
+      log.record("申请要求",brief.value.trim());
       const d=await post("/api/order-note",{brief:brief.value.trim()});
+      log.record("申请草稿",JSON.stringify(d,null,2));
       const match=(e,v)=>[...e.options].filter(o=>o.value.includes(v)||v.includes(o.value));
       let missed=[];
       if(d.site){const a=match(site,d.site);if(a.length===1){site.value=a[0].value;colors()}else missed.push("地点")}

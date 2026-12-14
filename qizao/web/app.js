@@ -20,12 +20,28 @@ let previewSequence = 0;
 // Keep separate, in-memory conversations. A new upload must not inherit another job's chat.
 function conversationLog(id){
   const view=$(id);
-  const messages=[];
+  const messages=[],history=[];
+  function record(label,text){
+    history.push(new Date().toLocaleString("zh-CN",{hour12:false})+"　"+label+"\r\n"+text);
+  }
+  const save=make("button","导出记录","quiet");
+  save.type="button";save.id=id+"-save";
+  save.title="下载本页当前任务的对话和结果，分享前请检查个人信息";
+  $(id.replace("-log","-clear")).before(save);
+  save.onclick=()=>{
+    const team=id==="team-log";
+    const snapshot=team?[teamPlan?trialSummary(teamPlan):"尚未排程",teamField("draft").innerText]:
+      [$("result").innerText,$("assist-status").innerText];
+    const rows=["起造 · "+(team?"队伍":"单件")+"任务记录（本页，分享前请检查个人信息）",...history,"导出时页面结果",...snapshot];
+    download("\uFEFF"+rows.join("\r\n\r\n"),"text/plain;charset=utf-8","起造-"+id+"-"+Date.now()+".txt");
+  };
   return {
-    clear(){messages.length=0;view.replaceChildren()},
+    record,
+    clear(){history.length=messages.length=0;view.replaceChildren()},
     recent(){return messages.slice(-8).map(({role,text})=>({role,text:text.slice(0,380)}))},
     add(role,text,label="起造"){
       if(!text)return;
+      record(role==="user"?"我":label,text);
       messages.push({role,text});
       const bubble=make("article","",role==="user"?"mine":"");
       bubble.append(make("strong",role==="user"?"我":label),make("p",text));
@@ -1012,8 +1028,8 @@ $("ask-agent").addEventListener("click",async()=>{
     const file = $("file").files[0];
     const stl = file ? (checkedModel?.stl ?? await toBase64(file)) : null;
     const school = schoolPlan && schoolTaskKey===JSON.stringify(schoolFields()) ? schoolRequest() : null;
-    const result = await post("/api/agent",{...fields,question,stl,school,dialog:singleContext()});
     singleChat.add("user",question);
+    const result = await post("/api/agent",{...fields,question,stl,school,dialog:singleContext()});
     $("brief").value="";
     const prefix = `模型 API 已返回（${result.model}）。`;
     if(result.plan) {
@@ -1057,6 +1073,7 @@ $("ask-agent").addEventListener("click",async()=>{
     if(!result.update && result.tool!=="campus_service" && result.tool!=="revise_fit")feedback.hidden=true;
   } catch(error) {
     feedback.textContent=error.message;
+    singleChat.record("请求失败",error.message);
     feedback.className="micro error";
   } finally {
     setBusy(false);

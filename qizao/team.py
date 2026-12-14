@@ -111,6 +111,32 @@ def explicit_updates(text,names):
     return fields
 
 
+def pickup_rule(text):
+    """Match whole instructions before a positive substring can invert a refusal."""
+    s = re.sub(r"\s+", "", text)
+    if re.search(r"(?:能不能|可不可以|是否|能否|不是不|并非不|不一定|不确定)[^，。！？,]{0,6}(?:分批|分开|一次取齐)|(?:分批(?:去)?取(?:件)?|一次取齐)[吗么]", s):
+        return None
+    split = r"(?:分批|分开|分两次|分多次)(?:去|来)?(?:拿|取)(?:件|货)?"
+    deny = r"(?:不可以|不允许|不支持|不方便|不希望|不能|不可|不要|不想|不准|不得|禁止|无法|没法|别|不)"
+    allow = r"(?:可以|允许|支持|能|可|希望|想|改成|改为)"
+    once = r"(?:(?:只(?:允许|能|可|想)?|必须|要求)(?:去|来|跑)?(?:取件?|拿)?(?:一|1)(?:次|趟)|一次(?:性)?取齐)"
+    pattern = rf"(?P<once>{deny}{split}|{once})|(?P<multi>{allow}{split}|{split}(?:也行|没问题|可以)|(?:不用|不必|不需要|不要求)一次取齐)"
+    hits = {bool(m["once"]) for m in re.finditer(pattern, s)}
+    if len(hits)>1:
+        return "conflict"
+    return next(iter(hits),None)
+
+
+def pickup_note(text, note):
+    rule=pickup_rule(text)
+    if rule=="conflict":
+        raise ValueError("取件要求有冲突，请说明是一次取齐还是允许分批。")
+    if rule is None:
+        return note[:80]
+    extra="，".join(x for x in re.split(r"[，,。；;\n]",note) if x and not re.search(r"取|分批|分开|拿|一趟",x))
+    return (("一次取齐" if rule else "可分批取件")+("，"+extra if extra else ""))[:80]
+
+
 def team_draft(body, ask):
     text = body.get("text")
     names = body.get("names")
@@ -122,10 +148,11 @@ def team_draft(body, ask):
     ctx = conversation(body)
     wait = continued_wait(text,ctx)
     facts = explicit_updates(text,names)
-    if re.search(r"只能(?:去)?取一次|只能一次取齐|不能分批取|不允许分批取",text):
-        facts["one_trip"] = True
-    elif re.search(r"可以分批取|允许分批取|能分批去取",text):
-        facts["one_trip"] = False
+    rule = pickup_rule(text)
+    if rule=="conflict":
+        return dict(changes={},answer="你同时提到了两种取件方式。请确认要一次取齐，还是可以分批取件？",replace_part=None,check_pickup=False,discard=False)
+    if rule is not None:
+        facts["one_trip"] = rule
     if facts:
         ctx["本轮明确变更"] = facts
     if wait:
@@ -163,6 +190,8 @@ def team_draft(body, ask):
         '小时转分钟。不能用队列人数推算时间，不能推算绝对时刻。无信息返回{}。',
         json.dumps({"parts":dict(enumerate(names,1)),**ctx,"message":text},ensure_ascii=False))
     changes = {}
+    if rule is not None:
+        raw.pop("discard",None)
     if facts and not raw.get("discard"):
         for k,v in facts.items():
             if k=="done" and isinstance(raw.get(k),list):

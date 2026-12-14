@@ -74,7 +74,7 @@
         render();reveal("team-replacement");
       });
     }else{
-      prompt("核对取件时段，用一句话填写颜色和备注。案例仅预览，学校平台不会收到订单。","打开草稿",()=>openOrder(true,"学创 C101，白色，孔朝上，分批取件。"));
+      prompt("核对取件时段，用一句话填写颜色和备注。案例仅预览，学校平台不会收到订单。","打开草稿",()=>openOrder(true,"学创 C101，白色，孔朝上，"+(teamPlan.one_trip?"一次取齐。":"可分批取件。")));
     }
   }
   const start=$("team-demo");

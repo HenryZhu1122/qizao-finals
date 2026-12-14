@@ -139,6 +139,7 @@ async function calculate(){
 }
 function showTeam(plan){
   const {best,baseline,fastest,minutes,budget,work,pickup}=plan;
+  teamChat.record("当前排程",trialSummary(plan)+"\n"+JSON.stringify({零件:partSummary(parts),条件:settings(),结果:teamDigest(plan)},null,2));
   const out=teamField("result"), name=i=>parts[i-1].name;
   $("team").classList.remove("editing");
   out.hidden=false;
@@ -255,7 +256,7 @@ function showTeam(plan){
   const list=parts.map(({file,...row})=>row);
   save.onclick=()=>download(["起造 · 队伍加工清单",plan.generated_at,plan.source,...summary,sites.innerText,"意向取件点："+($("campus-site").value||"待确认"),
     ...routeLines,"开工上界 "+best.kit+" 分钟，取齐上界 "+best.full+" 分钟，预计完成 "+best.finish+" 分钟，合计 ¥"+decimal(best.cost),
-    "请与工坊确认等待、能否分批取件和实际报价。"].join("\r\n"),"text/plain;charset=utf-8","起造-队伍分工单.txt");
+    plan.one_trip?"请与工坊确认等待、一次取齐时间和实际报价。":"请与工坊确认等待、能否分批取件和实际报价。"].join("\r\n"),"text/plain;charset=utf-8","起造-队伍分工单.txt");
   audit.onclick=()=>download(JSON.stringify({parts:list,plan,school:schoolPlan,selected_site:$("campus-site").value||null},null,2),"application/json","起造-多零件排程.json");
   const revise=make("button","问起造或反馈试装","secondary"),change=make("button","改清单和排队时间","quiet");
   revise.onclick=()=>{teamField("text").scrollIntoView({block:"center"});teamField("text").focus({preventScroll:true})};
@@ -387,7 +388,7 @@ function partSummary(list){
 }
 function teamContext(){
   const ctx={recent:teamChat.recent(),current:{settings:settings(),items:partSummary(parts),plan:teamDigest(teamPlan)}};
-  if(pending)ctx.trial={settings:pending.opts,items:partSummary(pending.list),plan:teamDigest(pending.plan),
+  if(pending)ctx.trial={settings:{...pending.opts},items:partSummary(pending.list),plan:teamDigest(pending.plan),
     相比原计划:teamPlan?deltaText(pending.plan.best,teamPlan.best):null,revision:pending.note,试算取件:pending.campus};
   if(schoolPlan && schoolTaskKey===JSON.stringify(schoolFields())){
     ctx.campus={read:schoolPlan.snapshot_at,material:schoolPlan.material,color:schoolPlan.color,
@@ -427,7 +428,8 @@ function differences(trial){
   const show=x=>typeof x==="boolean"?(x?"是":"否"):(goals[x]??x??"默认");
   for(const [key,label] of Object.entries(changeLabels)){
     if(old[key]===trial.opts[key])continue;
-    if(key.startsWith("off_"))diff.push("样机 "+key.slice(-1).toUpperCase()+(trial.opts[key]?" 停用":" 恢复接单"));
+    if(key==="one_trip")diff.push(trial.opts[key]?"可分批取件 → 一次取齐":"一次取齐 → 可分批取件");
+    else if(key.startsWith("off_"))diff.push("样机 "+key.slice(-1).toUpperCase()+(trial.opts[key]?" 停用":" 恢复接单"));
     else diff.push(label+" "+show(old[key])+" → "+show(trial.opts[key]));
   }
   trial.list.forEach((p,i)=>{
@@ -442,7 +444,7 @@ function differences(trial){
 function trialSummary(plan){
   const r=plan.best;
   const margin=plan.minutes-r.finish;
-  return "假设打完即可取，第 "+r.kit+" 分钟开工，第 "+r.full+" 分钟取齐，第 "+r.finish+" 分钟完成，估算 ¥"+decimal(r.cost)+
+  return (plan.one_trip?"一次取齐":"可分批取件")+"。假设打完即可取，第 "+r.kit+" 分钟开工，第 "+r.full+" 分钟取齐，第 "+r.finish+" 分钟完成，估算 ¥"+decimal(r.cost)+
     "。"+(margin<0?"超时 "+(-margin)+" 分钟。":"还剩 "+margin+" 分钟。")+
     (r.affordable?"":"超预算 ¥"+decimal(r.cost-plan.budget)+"。");
 }
@@ -491,7 +493,7 @@ function renderTrial(){
 }
 async function previewTeam(trial){
   if(!differences(trial).length){
-    dropTrial();teamChat.add("assistant","条件与当前清单相同，保留现有计划。","排程工具");return;
+    dropTrial();teamChat.add("assistant",(trial.opts.one_trip?"一次取齐":"可分批取件")+"。条件与当前清单相同，保留现有计划。","排程工具");return;
   }
   const previous=pending?.plan;
   trial.plan=await computeTeam(trial.list,trial.opts);
@@ -510,6 +512,7 @@ async function previewTeam(trial){
   const sentence=trialSummary(trial.plan)+(teamPlan?" 和已确认方案比，"+deltaText(r,teamPlan.best):"")+
     (previous?" 和上次试算比，"+deltaText(r,previous.best):"")+(order?"\n"+order+"。":"");
   pending=trial;
+  teamChat.record("未采用的试算",JSON.stringify({变更:differences(trial),换版:trial.note,排程:teamDigest(trial.plan),校内核对:trial.campus},null,2));
   teamChat.add("assistant",sentence,trial.model?trial.model+" · 排程试算":"换版试算");
   renderTrial();
   teamField("draft").scrollIntoView({block:"nearest"});
@@ -592,6 +595,7 @@ teamField("ask").onclick=async()=>{
     const school=source?{...schoolRequest(teamSchoolFields(pending?.list||parts,source)),
       deadline_anchor:source.generated_at,pickup_minutes:Math.max(1,source.pickup)}:null;
     const data=await post("/api/team-draft",{names:parts.map(p=>p.name),text,dialog,school});
+    teamChat.record("系统理解 · "+data.model,JSON.stringify(data,null,2));
     if(data.answer&&!Object.keys(data.changes).length&&!data.replace_part){
       const tag=data.check_pickup?(pending?" · 试算取件":" · 校园取件"):"";
       teamChat.add("assistant",data.answer,data.model+tag);
