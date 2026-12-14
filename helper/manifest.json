@@ -1,0 +1,1 @@
+{"manifest_version":3,"name":"起造 · 学创打印填表助手","version":"1.0.0","permissions":["activeTab","scripting","storage"],"action":{"default_popup":"popup.html"}}

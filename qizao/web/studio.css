@@ -272,3 +272,20 @@ body:has(#team:not([hidden]):not(.editing) #team-result:not([hidden])) #desk{dis
 body:has(#team-replacement:not([hidden])):has(#team:not([hidden])) #chat-jump{display:none}
 @media(min-width:981px){.workspace{grid-template-columns:minmax(400px,1fr) minmax(0,1.6fr)}}
 @media(max-width:760px){.mode-strip{padding:12px}.case-name{font-size:12px;letter-spacing:0}.results .brief-pane{padding:14px}}
+
+.ideas,.calibration,#task-summary{border-top:1px solid var(--line);margin:16px 0;padding:14px 0}
+.ideas h3{margin:0}.ideas small{display:block;margin-bottom:10px}
+.ideas button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;margin:6px 0;padding:11px 14px;flex-wrap:wrap}
+.ideas button span{color:#4c5362;font-size:14px}
+.calibration summary{color:#812139;cursor:pointer}
+.cal-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:12px}
+.cal-fields select,.cal-fields input{width:100%;min-width:0}
+#school-order{width:min(530px,94vw);padding:25px;border:0;border-radius:20px;max-height:88vh;color:var(--ink)}
+#school-order::backdrop{background:#1d152777}
+#school-order h2{margin:0 0 14px}
+#school-order>.quiet{float:right}
+#school-order label{display:block;font-size:15px}
+#school-order textarea,#school-order select{display:block;font:inherit;width:100%;border:1px solid #ccc;border-radius:8px;padding:9px;margin:4px 0 10px}
+#school-order pre{padding:14px;background:#f6f3f2;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+#school-order a{font-size:14px}
+#team-result,.team-agent,.ideas button{overflow-wrap:anywhere}

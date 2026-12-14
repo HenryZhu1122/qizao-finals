@@ -251,6 +251,12 @@ def campus_plan(payload, snapshot=None, now=None):
             or not 0<=team["work"]<=720 or type(team.get("requires_kit")) is not bool
             or type(team.get("deadline")) is not int or not 1<=team["deadline"]<=10080):
         raise ValueError("请核对装配时间和交付期限。")
+    from .team import steps,run_steps
+    tasks=steps(payload.get("tasks",[]),5)
+    arrivals=payload.get("arrivals",{})
+    if tasks and (not team or not isinstance(arrivals,dict) or len(arrivals)>5 or
+            any(k not in "12345" or len(k)!=1 or type(v)!=int or not 0<=v<=1000000 for k,v in arrivals.items())):
+        raise ValueError("请核对各件完工时间。")
     rows = []
     for site in snapshot["sites"]:
         name = site["name"]
@@ -258,6 +264,22 @@ def campus_plan(payload, snapshot=None, now=None):
                    for p in checkpoints]
         available = name in color["sites"]
         impact = pickup_impact(windows,pickup_minutes,anchor,now,**team) if available and team and ready else None
+        if tasks and available and impact:
+            actual={}
+            for part,minute in arrivals.items():
+                start=max(now,anchor+timedelta(minutes=minute))
+                win=pickup_window(site["hours"],start,anchor+timedelta(minutes=team["deadline"]),period,pickup_minutes)
+                when=win.get("from") or win.get("next_from")
+                if not when:
+                    impact=None
+                    break
+                actual[int(part)]=math.ceil((datetime.fromisoformat(when)-anchor).total_seconds()/60)+pickup_minutes
+            if impact:
+                timing=run_steps(tasks,actual)
+                finish=max([x["end"] for x in timing]+list(actual.values()))
+                impact.update(finish_at=(anchor+timedelta(minutes=finish)).isoformat(timespec="seconds"),
+                              kit_at=(anchor+timedelta(minutes=min(x["start"] for x in timing))).isoformat(timespec="seconds"),
+                              margin=team["deadline"]-finish,steps=timing)
         has_window = all(w["status"]=="overlap" for w in windows)
         if impact and impact["margin"] < 0:
             has_window = False

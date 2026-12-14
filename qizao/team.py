@@ -143,6 +143,11 @@ def team_draft(body, ask):
         '样机准时仅表示机器端工期，未含闭馆等待，不得当作实际交付结论。'
         '报告试装尺寸不合或请求上传新版时，输出整数编号，例如{"replace_part":2,"answer":"请上传新版。"}；'
         '有歧义时只追问编号。试装失败的件不算拿齐，不要推断新版待打件数或扣减预算。'
+        '要求安排多个装配工序时，按用户给出的先后顺序返回顶层tasks数组，替代work。'
+        '例：先用2号装框20分钟，再用3号装轮30分钟，同时布线15分钟，'
+        '输出{"tasks":[{"name":"装框","parts":[2],"minutes":20,"after":[]},{"name":"装轮","parts":[3],"minutes":30,"after":[1]},{"name":"布线","parts":[],"minutes":15,"after":[]}]}。'
+        'parts是所需零件编号，after为所有前置工序编号，从1开始，只能引用前文；并行工序独立。'
+        '工时或依赖不明确先追问，不得编造。只在明确要求取消分步时输出tasks空数组。'
         '如果要改动或假设不同条件，在顶层同时输出以下变更字段供程序试算，answer留空。'
         '有trial时延续试算的差异会自动合并，只需输出新增变更。明确要求回到原方案或取消试算时输出discard:true。'
         '追问新的等待分钟必须用wait_a或wait_b，沿用trial中正在讨论的机器。程序会自动试算，无需询问是否试算。'
@@ -194,6 +199,9 @@ def team_draft(body, ask):
             changes["done"].remove(index)
             if not changes["done"]:
                 del changes["done"]
+    if "tasks" in raw and raw["tasks"] is not None:
+        changes["tasks"]=steps(raw["tasks"],len(names))
+        changes.pop("work",None)
     check_pickup = raw.get("check_pickup") is True or bool(re.search(
         r"去哪[里儿]?取|哪.{0,6}(取件点|地点|工坊|有取件窗口)|开放时段|能赶上|赶得上|能按时|来得及|几点取",text))
     return {"changes":changes,"answer":"" if changes else short_answer(raw),"replace_part":index,
@@ -256,6 +264,50 @@ def measure_parts(items, resources):
     return choices,stats
 
 
+
+def steps(raw, count):
+    """An edge always points to an earlier step. Independent steps can overlap."""
+    if not isinstance(raw,list) or len(raw)>8:
+        raise ValueError("请把装配分成不超过 8 步。")
+    out=[]
+    for i,x in enumerate(raw):
+        if not isinstance(x,dict) or not isinstance(x.get("name"),str) or not 1<=len(x["name"].strip())<=24:
+            raise ValueError("请给每一步填写简短的名字。")
+        def refs(key,n):
+            a=x.get(key,[])
+            if not isinstance(a,list) or len(a)>n:
+                raise ValueError("请核对零件与前置步骤。")
+            return sorted({number(v,1,n,"零件或前置步骤编号") for v in a})
+        out.append(dict(name=x["name"].strip(),minutes=number(x.get("minutes"),1,720,"各步骤分钟数"),
+                        parts=refs("parts",count),after=refs("after",i)))
+    if sum(x["minutes"] for x in out)>720:
+        raise ValueError("装配合计不能超过 720 分钟。")
+    return out
+
+
+def run_steps(tasks, arrivals):
+    times=[]
+    for t in tasks:
+        start=max([0]+[arrivals.get(i,0) for i in t["parts"]]+[times[i-1]["end"] for i in t["after"]])
+        times.append({**t,"start":start,"end":start+t["minutes"]})
+    return times
+
+
+def factors(records):
+    if not isinstance(records,list) or len(records)>40:
+        raise ValueError("每次最多使用 40 条打印实测。")
+    groups={}
+    for r in records:
+        if not isinstance(r,dict) or r.get("device") not in ("small","large"):
+            raise ValueError("请核对校准设备。")
+        ratio=number(r.get("actual"),1,10080,"实测")/number(r.get("predicted"),1,10080,"预测")
+        if not .5<=ratio<=2:
+            raise ValueError("实测偏差超过两倍，请检查是否包含排队、暂停或返工。")
+        groups.setdefault(r["device"],[]).append(ratio)
+    from statistics import median
+    return {k:round(1+(median(a)-1)*len(a)/(len(a)+2),4) for k,a in groups.items()}
+
+
 def schedule(body):
     one_trip = body.get("one_trip",False)
     if type(one_trip) is not bool:
@@ -275,10 +327,12 @@ def schedule(body):
             needed.add(i)
         if not row["done"]:
             items[i] = row
-    if not needed:
+    if not needed and not body.get("tasks"):
         raise ValueError("请勾选至少一种开工必需件。")
     if sum(item["qty"] for item in rows)>16:
         raise ValueError("清单总件数不能超过 16。")
+    tasks=steps(body.get("tasks",[]),len(rows))
+    scale=factors(body.get("records",[]))
     work = number(body.get("work"),0,720,"装配时长")
     minutes = number(body.get("minutes"),1,10080,"剩余时间")
     budget = number(body.get("budget"),1,10000,"剩余预算")
@@ -314,7 +368,7 @@ def schedule(body):
                 for i in seq:
                     m = choices[i,r.id]
                     start = hi+math.ceil(seconds/60)
-                    seconds += m["seconds"]+300*(len(m["loads"])-1)
+                    seconds += math.ceil(m["seconds"]*scale.get(r.id,1))+300*(len(m["loads"])-1)
                     finish = math.ceil(seconds/60)
                     batches.append(dict(part=i,device=r.id,start=start,end=hi+finish,
                                         earliest=lo+finish,cost=m["cost"],loads=m["loads"]))
@@ -325,8 +379,17 @@ def schedule(body):
             if one_trip and needed.intersection(items):
                 kit = full
             cost = round(sum(b["cost"] for b in batches),2)
-            end = max(full,kit+work)
-            routes.append(dict(batches=batches,kit=kit,full=full,finish=end,cost=cost,
+            def evaluate(once):
+                if not tasks:
+                    return max(full, (full if once and needed.intersection(items) else ready("end",needed))+work),[]
+                arrivals={b["part"]:full if once else b["end"]+pickup for b in batches}
+                times=run_steps(tasks,arrivals)
+                return max(full,max(x["end"] for x in times)),times
+            end,times=evaluate(one_trip)
+            if tasks:
+                kit=min(t["start"] for t in times)
+            alternative,alt_steps=evaluate(not one_trip)
+            routes.append(dict(batches=batches,kit=kit,steps=times,alt_kit=min((t["start"] for t in alt_steps),default=0),alternative=alternative,full=full,finish=end,cost=cost,
                 kit_min=ready("earliest",needed),full_min=ready("earliest",items),
                 on_time=end<=minutes,affordable=cost<=budget,
                 in_order=all(list(seq)==sorted(seq) for r,seq in queues)))
@@ -341,8 +404,28 @@ def schedule(body):
     best = min(routes,key=key)
     baseline = min((r for r in routes if r["in_order"]),key=key)
     fastest = min(routes,key=lambda r:(not r["affordable"],max(0,r["cost"]-budget),r["full"],r["cost"],r["kit"]))
+    suggestions=[]
+    def opposite_key(r):
+        kit=r["alt_kit"] if tasks else (r["full"] if not one_trip and needed.intersection(items) else max((b["end"]+pickup for b in r["batches"] if b["part"] in needed),default=0))
+        return key({**r,"finish":r["alternative"],"kit":kit})
+    other=min(routes,key=opposite_key)
+    if other["affordable"] and items:
+        suggestions.append(dict(label="请队友分批取" if one_trip else "只跑一趟",finish=other["alternative"],
+                                cost=other["cost"],changes={"one_trip":not one_trip}))
+    for target,title in (("finish","优先完工"),("cost","优先省钱")):
+        if goal==target:continue
+        old=goal
+        goal=target
+        candidate=min(routes,key=key)
+        goal=old
+        if candidate["finish"]<best["finish"] or candidate["cost"]<best["cost"]:
+            suggestions.append(dict(label=title,finish=candidate["finish"],cost=candidate["cost"],changes={"goal":target}))
+    if not best["on_time"] and best["finish"]<=10080:
+        suggestions.append(dict(label="至少延长 "+str(best["finish"]-minutes)+" 分钟",finish=best["finish"],cost=best["cost"],changes={"minutes":best["finish"]}))
+    if not best["affordable"] and best["cost"]<=10000:
+        suggestions.append(dict(label="预算至少调至 "+str(math.ceil(best["cost"]))+" 元",finish=best["finish"],cost=best["cost"],changes={"budget":math.ceil(best["cost"])}))
     for b in best["batches"]:
         b["measurement"] = choices[b["part"],b["device"]]
     return dict(best=best,baseline=baseline,fastest=fastest,source=source,waits=waits,goal=goal,one_trip=one_trip,
-        checked=len(routes),stats=stats,generated_at=datetime.now(SHANGHAI).isoformat(timespec="seconds"),
+        checked=len(routes),tasks=tasks,factors=scale,suggestions=suggestions,stats=stats,generated_at=datetime.now(SHANGHAI).isoformat(timespec="seconds"),
         ready_now=not bool(needed.intersection(items)),work=work,minutes=minutes,budget=budget,pickup=pickup)

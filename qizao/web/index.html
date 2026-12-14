@@ -9,6 +9,7 @@
   <script src="/app.js" defer></script>
   <script src="/team.js" defer></script>
   <script src="/studio.js" defer></script>
+<script src="/smart.js" defer></script>
 </head>
 <body data-view="home">
   <header class="top"><div class="wrap brand">
@@ -51,7 +52,7 @@
         <div class="section-head"><h2>队伍零件清单</h2><button type="button" class="secondary" id="team-back">返回单文件规划</button></div>
         <p id="team-story"></p>
         <form id="team-form">
-          <div id="team-list"></div>
+          <div id="task-summary" hidden></div><div id="team-list"></div>
           <div class="team-actions">
             <button type="button" id="team-add" class="secondary">＋ 添加 STL</button>
             <input id="team-files" type="file" multiple accept=".stl" hidden>
@@ -84,6 +85,7 @@
           <button type="button" class="secondary" data-chat="假如 B 恢复接单，还要等 20 分钟，和现在比能早多少？先试算。">B 恢复了呢</button>
           <button type="button" class="secondary" data-chat="如果只能一次取齐呢？请先试算。">只能取一次呢</button>
           <button type="button" class="secondary" data-chat="按刚才的计划和学校数据，哪个地点有取件窗口？若没有请说明原因。">去哪里取</button>
+          <button type="button" class="secondary" id="task-example">试试分步装配</button>
           <button type="button" class="secondary" id="team-revise">试装有问题，换 STL</button>
         </div>
         <textarea id="team-text" aria-label="和起造对话" rows="2" maxlength="400" placeholder="比如，只有我一个人能去取，还来得及吗？"></textarea>
