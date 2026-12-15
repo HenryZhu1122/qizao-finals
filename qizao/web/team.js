@@ -480,13 +480,13 @@ function teamContext(){
   return ctx;
 }
 
-async function computeTeam(list,opts){
+async function computeTeam(list,opts,preview=false){
   if(list.reduce((sum,p)=>sum+p.qty,0)>16)throw Error("合计超过 16 件，请分批规划。");
   if(list.reduce((sum,p)=>sum+(p.done?0:p.file.size),0)>2.9*1024*1024)throw Error("待打文件合计超过 2.9 MiB。");
   const items=await Promise.all(list.map(async({file,qty,unit,done,needed})=>({
     qty,unit,done,needed,stl:done?null:await toBase64(file)
   })));
-  const plan=await post("/api/team",{...opts,items});
+  const plan=await post("/api/team",{...opts,items},preview);
   if(!plan.audit?.verified)throw Error("未取得独立复核结果，请刷新后重算。");
   return plan;
 }

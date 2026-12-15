@@ -16,7 +16,7 @@
     wait=setTimeout(async()=>{
       try{
         const list=await demoParts();
-        const plan=memo.get(key)??await computeTeam(list,settings);
+        const plan=memo.get(key)??await computeTeam(list,settings,true);
         if(memo.size>12)memo.clear();
         memo.set(key,plan);
         if(ticket!==seq)return;

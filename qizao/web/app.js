@@ -307,8 +307,22 @@ async function syncSchool(){
   }
 }
 
-async function post(url, data) {
-  const response = await fetch(url, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+// One random first-party token per browser profile. No extra tracking requests.
+function usageHeaders(){
+  try{
+    if(navigator.webdriver || navigator.doNotTrack==="1" || navigator.globalPrivacyControl ||
+       localStorage.getItem("qizao-no-count")==="1")return {};
+    const name="qizao-visit";
+    let token=localStorage.getItem(name);
+    if(!/^[a-f0-9]{32}$/.test(token||"")){
+      token=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("");
+      localStorage.setItem(name,token);
+    }
+    return {"X-Qizao-Visit":token};
+  }catch{return {}}
+}
+async function post(url, data,preview=false) {
+  const response = await fetch(url, {method:"POST",headers:{"Content-Type":"application/json",...(preview||url==="/api/inspect"||url==="/api/campus"?{}:usageHeaders())},body:JSON.stringify(data)});
   const payload = await response.json();
   if (!response.ok) throw new Error(payload.error || "请求失败，请重试。");
   return payload;
@@ -1116,7 +1130,7 @@ $("ask-agent").addEventListener("click",async()=>{
   }
 });
 
-fetch("/api/status").then(async r=>{
+fetch("/api/status",{headers:usageHeaders()}).then(async r=>{
   const config = await r.json();
   if(!r.ok) throw new Error(config.error);
   return config;

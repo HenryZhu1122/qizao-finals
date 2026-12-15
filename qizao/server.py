@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 
 from .engine import ROOT, MAX_BYTES, demo_stl, inspect_stl, load_resources, plan, preflight, slicer_path
 from .campus import campus_plan, campus_snapshot, pickup_reply
+from .usage import record
 from .team import pickup_note, schedule, team_draft, conversation, short_answer
 
 STATIC = ROOT / "web"
@@ -279,6 +280,8 @@ class Handler(BaseHTTPRequestHandler):
             pass
 
     def send_json(self,obj,status=200):
+        if status == 200 and self.headers.get("Sec-Fetch-Site") == "same-origin":
+            record(self.path, self.headers.get("X-Qizao-Visit"))
         self.send_bytes(json.dumps(obj,ensure_ascii=False).encode("utf-8"),"application/json; charset=utf-8",status)
 
     def do_GET(self):
