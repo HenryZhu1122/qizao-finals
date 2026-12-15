@@ -129,51 +129,11 @@
   new MutationObserver(()=>{
     const metric=$("team-result").querySelector(".plan-metrics");
     if(!metric||!teamPlan||$("finish-chart"))return;
-    const {best,minutes,work,tasks,pickup,one_trip}=teamPlan;
-    const [reference,baseline]=comparisonFor(teamPlan);
+    const {best,one_trip}=teamPlan;
     const chart=make("div");chart.id="finish-chart";
-    const scale=Math.max(best.finish,baseline.finish,1);
     const heading=make("header");
-    heading.append(make("strong","两种排法差在哪？"),make("small","样机估算 · 从现在起算"));
-    chart.append(heading);
-    if(reference==="逐件派单"){
-      chart.append(make("p","逐件派单先把急件交给最快能打完的机器。起造会把后面几件一起考虑。","dispatch-note"));
-    }
-    const checked=[];
-    for(const [name,r] of [[reference,baseline],["当前方案",best]]){
-      const row=make("section","","time-row"),track=make("div","","ruler");
-      const segment=(start,end,cls,title)=>{
-        if(end<=start)return;
-        const band=make("span","",cls);
-        band.style.left=100*start/scale+"%";
-        band.style.width=100*(end-start)/scale+"%";
-        band.title=title+" "+start+"–"+end+" 分钟";
-        track.append(band);
-      };
-      segment(0,r.full,"machine-band","等待取齐");
-      const jobs=tasks.length?r.steps:[{start:r.kit,end:r.kit+work}];
-      for(const j of jobs)segment(j.start,j.end,"work-band","装配与联调");
-      if(minutes<=scale){
-        const marker=make("span","","deadline-mark");
-        marker.style.left=100*minutes/scale+"%";marker.title="第 "+minutes+" 分钟截止";
-        track.append(marker);
-      }
-      row.append(make("span",name),track,make("b",r.finish+" 分"));chart.append(row);
-      const full=Math.max(0,...r.batches.map(b=>b.end+pickup));
-      const arrivals=r.batches.filter(b=>parts[b.part-1].needed).map(b=>one_trip?full:b.end+pickup);
-      const kit=tasks.length?Math.min(...jobs.map(j=>j.start)):Math.max(0,...arrivals);
-      const finish=Math.max(full,...jobs.map(j=>j.end));
-      checked.push([full===r.full&&kit===r.kit&&finish===r.finish,
-        name+" · 第 "+kit+" 分开工，第 "+full+" 分取齐，第 "+finish+" 分完工"]);
-    }
-    chart.append(make("small","灰蓝为等待取齐，红色为装配与联调。"+(minutes<=scale?"虚线为第 "+minutes+" 分钟截止。":"截止时间在图外。")));
-    const audit=make("details");
-    const ok=checked.every(([v])=>v);
-    audit.append(make("summary",ok?"查看时间复算 · "+teamPlan.checked+" 种排法参与比较":"时间复算不一致，请重新规划"));
-    for(const [,t] of checked)audit.append(make("p",t));
-    audit.append(make("p","完工取最后一件到手和最后一道工序结束的较晚时刻。这里仅复算时间，不含校内闭馆等待。"));
-    if(!ok){audit.open=true;audit.className="error"}
-    chart.append(audit);
+    heading.append(make("strong","这时队友在做什么？"),make("small","拖动时间轴 · 模拟进度"));
+    chart.append(heading,scheduleGraphic(teamPlan,parts));
     const alt=teamPlan.suggestions.find(x=>typeof x.changes.one_trip==="boolean");
     if(alt){
       const change=alt.finish-best.finish;

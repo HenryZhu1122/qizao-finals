@@ -11,21 +11,22 @@
       support:false,records:recordsBySupport.false.slice(),tasks:[]};
     const key=JSON.stringify(settings);
     glance.setAttribute("aria-busy","true");
+    $("machine-note").textContent=settings.off_b?"只有 A 可用，等 15–35 分钟":settings.wait_a?"两台各等 120 分钟":"A 等 15–35 分钟，B 等 20 分钟";
     glance.textContent="正在比较排法…";
     wait=setTimeout(async()=>{
       try{
-        const plan=memo.get(key)??await computeTeam(await demoParts(),settings);
+        const list=await demoParts();
+        const plan=memo.get(key)??await computeTeam(list,settings);
         if(memo.size>12)memo.clear();
         memo.set(key,plan);
         if(ticket!==seq)return;
-        const {best,minutes}=plan,[base,alt]=comparisonFor(plan);
-        const gain=alt.finish-best.finish;
+        const {best,minutes}=plan,[,alt]=planComparison(plan);
+        const gain=alt.finish-best.finish,slack=minutes-best.finish;
         const row=make("div","","mini-times");
-        row.append(make("small",base),make("b",alt.finish+" 分"),make("span","→"),make("small","起造"),make("strong",best.finish+" 分"),
-          make("em",gain>0?"省 "+gain+" 分":gain===0?"同样快":"晚 "+(-gain)+" 分",gain<0?"late":""));
-        const time=settings.off_b?"A 等 15–35 分":settings.wait_a?"两台各等 120 分":"A 等 15–35 分，B 等 20 分";
-        const hint=best.finish>minutes?"超时 "+(best.finish-minutes)+" 分钟":"第 "+best.kit+" 分开工，余 "+(minutes-best.finish)+" 分";
-        glance.replaceChildren(make("small","全队完工时间 · 样机估算，不含闭馆等待"),row,make("p",time+"　·　"+hint));
+        row.append(make("strong",slack<0?"赶不上，晚 "+(-slack)+" 分钟":slack?"来得及，还剩 "+slack+" 分钟":"刚好赶上，没有余量"),
+          make("em",gain>0?"省 "+gain+" 分钟":gain===0?"两种排法用时相同":"慢 "+(-gain)+" 分钟"));
+        row.classList.toggle("late",slack<0);
+        glance.replaceChildren(row,make("p",whyThisPlan(plan,list)),scheduleGraphic(plan,list,true),make("small","模拟排队，打完即可取件。实际开放时间请看完整方案。"));
       }catch(e){
         if(ticket!==seq)return;
         const retry=make("button","重新试算","quiet");retry.onclick=preview;
@@ -44,6 +45,7 @@
   // Orthographic drawing of the three public binary meshes only. No GPU, no animation loop.
   const canvas=$("blueprint"),ctx=canvas.getContext("2d");
   const stage=canvas.parentElement;
+  $("view-parts").onclick=()=>$("parts-view").showModal();
   const tabs=stage.querySelector(".part-key");
   let angle=0.55,tilt=.51,focus=-1,frame,origin;
   function binary(buffer){
@@ -124,6 +126,7 @@
     const refresh=()=>{if(!frame)frame=requestAnimationFrame(draw)};
     function select(n){
       focus=focus===n?-1:n;
+      $("part-help").textContent=["展示支架最后装，前面的装配不用等它。","定位框用于对齐，开工前要先拿到两个。","垫块用于调整高度，开工前要先拿到两个。"][focus]||"拖动可旋转，点零件名称查看它对装配的影响。";
       [...tabs.children].forEach((t,i)=>t.setAttribute("aria-pressed",String(i===focus)));
       refresh();
     }
@@ -145,5 +148,5 @@
     $("reset-model").onclick=()=>{angle=.55;tilt=.51;select(-1)};
     draw();
   }
-  view().catch(()=>{stage.replaceChildren(Object.assign(new Image(),{src:"/hero.webp",alt:"交龙案例零件示意图"}))});
+  view().catch(()=>{stage.replaceChildren(make("p","零件模型暂时没有载入，请刷新页面重试。"))});
 })();

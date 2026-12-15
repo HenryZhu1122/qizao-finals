@@ -10,6 +10,7 @@
   <script src="/team.js" defer></script>
   <script src="/studio.js" defer></script>
 <script src="/smart.js" defer></script>
+  <script src="/timeline.js" defer></script>
   <link href="/guide.css" rel="stylesheet">
   <script src="/guide.js" defer></script>
   <link href="/delivery.css" rel="stylesheet">
@@ -20,44 +21,49 @@
 <body data-view="home">
   <header class="top"><div class="wrap brand">
     <a class="wordmark" href="#start" aria-label="起造 · 返回首页"><svg width="36" height="39" viewBox="0 0 36 39" aria-hidden="true"><path fill="currentColor" d="M18 0 35 9 18 18 1 9ZM1 13l15 8v7L1 20Zm34 0v7l-15 8v-7ZM1 24l17 9 17-9v6l-17 9-17-9Z"/></svg>起造</a>
-    <span class="school-tag">上海交通大学<br>校园 3D 打印助手</span>
+    <span class="school-tag">上海交通大学<br>3D 打印助手</span>
     <nav><a href="#start">首页</a><a href="#desk">当前任务</a><a href="#campus">校园取件</a><a href="https://make.sjtu.edu.cn/thdprint/upload" target="_blank" rel="noopener">学校下单 ↗</a></nav>
     <button id="tour-toggle" type="button">使用指南</button><span id="connection" class="connection">连接中…</span>
   </div></header>
   <main class="wrap" id="start">
     <section class="banner" id="drop">
-      <div class="banner-copy"><p class="kicker">上海交大　 /　 3D 打印排程智能体</p>
-      <h1>别让全队<br>等最后一件<em>。</em></h1>
-      <p class="sub">先拿能开工的零件，边打印，边装配。<br>上传模型，算出先打什么、何时取、能否赶上。</p>
+      <img class="workshop-art" alt="" src="/workshop.webp" fetchpriority="high">
+      <div class="banner-copy"><p class="kicker">交龙校内赛　 /　 模拟任务</p>
+      <h1>还要打印 6 件，<br><em>4 小时后能验车吗？</em></h1>
+      <p class="sub">拿到定位框和垫块，队友就能开始装配。<br>剩下的支架，能不能晚一点拿？</p>
       <div class="start-actions">
         <button type="button" class="upload" id="upload-all" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>上传 STL</button>
         <input type="file" id="unified" multiple accept=".stl" hidden>
-        <button type="button" id="team-demo" disabled>体验交龙案例　→</button>
+        <button type="button" id="team-demo" disabled>看起造怎么排　→</button>
       </div>
       <p class="tip" id="drop-note" role="status">也可拖入 1–5 份 STL，单份 ≤ 2 MiB。请勿上传保密图纸。</p></div>
+      <button type="button" id="view-parts"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></svg>查看 6 件模型</button>
+      <section id="now" aria-label="交龙案例即时试算">
+        <div class="scenario-control">
+          <h2>试着改个条件</h2>
+          <div class="case-switch" role="group" aria-label="切换案例并立即试算">
+            <button id="one-case" aria-pressed="true" type="button">一台</button>
+            <button id="two-case" aria-pressed="false" type="button">两台</button>
+            <button id="rush-case" aria-pressed="false" type="button">排队高峰</button>
+          </div>
+          <p id="machine-note">只有 A 可用，预计等 15–35 分钟</p>
+          <label class="try-trip">只能去取一次<input type="checkbox" id="only-once" role="switch"></label>
+        </div>
+        <div id="glance" role="status">正在读取示例 STL，试算打印顺序…</div>
+        <button type="button" id="inspect-demo">查看完整方案 →</button>
+      </section>
+    </section>
+    <dialog id="parts-view" aria-labelledby="parts-title">
+      <form method="dialog"><h2 id="parts-title">交龙案例的 6 件模型</h2><button aria-label="关闭模型">×</button></form>
       <div class="model-stage">
         <canvas id="blueprint" width="1240" height="760" aria-label="交龙案例六件模型的等轴视图，拖动可旋转"></canvas>
         <div class="part-key" role="group" aria-label="查看案例零件"></div>
-        <button id="reset-model" type="button" title="恢复初始视角">拖动旋转　/　复位 ↻</button>
+        <button id="reset-model" type="button">复位 ↻</button>
       </div>
-      <section id="now" aria-label="交龙案例即时试算">
-        <div class="scenario-control">
-          <strong>离验车还剩 4 小时</strong><small>交龙案例 · 6 件</small>
-          <div class="case-switch" role="group" aria-label="切换案例并立即试算">
-            <button id="one-case" aria-pressed="true" type="button">单机打印</button>
-            <button id="two-case" aria-pressed="false" type="button">两台并行</button>
-            <button id="rush-case" aria-pressed="false" type="button">两台都排队</button>
-          </div>
-        </div>
-        <div id="glance" role="status">正在读取示例 STL，试算打印顺序…</div>
-        <div class="try-trip">
-          <label><input type="checkbox" id="only-once" role="switch">只能取一次</label>
-          <button type="button" id="inspect-demo">查看完整排程 →</button>
-        </div>
-      </section>
-    </section>
+      <p id="part-help" aria-live="polite">拖动可旋转，点零件名称查看它对装配的影响。</p>
+    </dialog>
     <section id="launch" aria-label="快速体验">
-      <div class="launch-title"><h2>试试遇到这些情况</h2><span>沿用上面的案例，直接进入对应步骤</span><button id="skip-tour">收起引导</button></div>
+      <div class="launch-title"><h2>现场有变化？</h2><span>选一个情况，直接试用</span><button id="skip-tour">收起示例</button></div>
       <div id="tour-cards"></div>
     </section>
     <section id="campus" aria-labelledby="desk-live">

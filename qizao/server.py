@@ -284,14 +284,15 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.path = self.path.partition("?")[0]
         resources = {"/welcome.js":("welcome.js","text/javascript"),"/welcome.css":("welcome.css","text/css"),
+                     "/timeline.js":("timeline.js","text/javascript"),
                      "/recovery.js":("recovery.js","text/javascript"),"/delivery.css":("delivery.css","text/css"),"/guide.css":("guide.css","text/css"),"/guide.js":("guide.js","text/javascript"),
                      "/smart.js":("smart.js","text/javascript"),"/":("index.html","text/html"),"/style.css":("style.css","text/css"),
                      "/app.js":("app.js","text/javascript"),"/studio.js":("studio.js","text/javascript"),
                      "/studio.css":("studio.css","text/css"),"/drawing.svg":("drawing.svg","image/svg+xml")}
         if self.path == "/helper.zip":
             self.send_bytes((STATIC/"helper.zip").read_bytes(),"application/zip")
-        elif self.path == "/hero.webp":
-            self.send_bytes((STATIC/"hero.webp").read_bytes(),"image/webp")
+        elif self.path in ("/hero.webp","/workshop.webp"):
+            self.send_bytes((STATIC/self.path[1:]).read_bytes(),"image/webp")
         elif self.path == "/team.js":
             self.send_bytes((STATIC/"team.js").read_bytes(),"text/javascript; charset=utf-8")
         elif self.path in resources:

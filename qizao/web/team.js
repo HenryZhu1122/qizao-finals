@@ -165,29 +165,19 @@ function showTeam(plan){
   out.replaceChildren();
   const inTime=best.on_time&&best.affordable;
   const head=make("h2");
-  const [ref,against]=comparisonFor(plan);
+  const [ref,against]=planComparison(plan);
   const gain=against.finish-best.finish;
   head.textContent=!best.affordable?"预算不足，还差 ¥"+decimal(best.cost-budget):
     !best.on_time?"样机预计晚 "+(best.finish-minutes)+" 分钟":
     !best.batches.length?"零件已拿齐，剩余工时 "+best.finish+" 分钟":
-    gain>0?"比"+ref+"早 "+gain+" 分钟完工":"预计 "+best.finish+" 分钟完成打印和装配";
+    gain>0?"比"+ref+"方案早 "+gain+" 分钟完工":"预计 "+best.finish+" 分钟完成打印和装配";
   out.append(make("div",(demoTeam?"交龙校内赛":"我的零件")+"　/　样机估算 · 限时 "+minutes+" 分钟 · "+supportMode(plan.support),"case-name"),head);
   const stats=make("div","","plan-metrics");
   for(const [title,val] of [["装配开工",best.kit+" 分"],["全部取齐",best.full+" 分"],["全队完工",best.finish+" 分"],["估算费用","¥"+decimal(best.cost)]]){
     const tile=make("div");tile.append(make("small",title),make("strong",val));stats.append(tile);
   }
   const detailed=!!plan.tasks.length;
-  if(!detailed&&best.batches.length){
-    const needed=parts.filter(p=>p.needed&&!p.done).map(p=>p.name);
-    const condition=plan.one_trip&&!plan.ready_now?"全部打完再取":needed.length?"先取"+needed.join("、"):"必需件已齐";
-    const overlap=Math.min(work,Math.max(best.full-best.kit,0));
-    const how=overlap?"等待其余零件时，可以先装 "+overlap+" 分钟。":work?"装配还需要 "+work+" 分钟。":"取齐就能交付。";
-    out.append(make("p",condition+"。"+how,"case-desc"));
-  }
-  if(ref==="逐件派单"){
-    const delta=against.full-best.full;
-    if(delta)out.append(make("p","与逐件派单比，全部取齐"+(delta>0?"提前 ":"推迟 ")+Math.abs(delta)+" 分钟。当前目标为"+goals[plan.goal]+"。","dispatch-note"));
-  }
+  out.append(make("p",whyThisPlan(plan,parts),"case-desc"));
   out.append(stats);
   for(const warning of plan.stats.warnings) out.append(make("p",warning,"error"));
   const clockAt=n=>campusClock.format(new Date(Date.parse(plan.generated_at)+n*60000)).slice(0,-3);
@@ -303,7 +293,26 @@ function showTeam(plan){
   compact.after(campusPanel);
   campusPanel.after(out.querySelector(".dispatch-bar"));
   const next=smartButton("调整条件",()=>change.click(),"quiet");
-  out.querySelector(".case-name").append(next);
+  const actionsTop=make("span","","edit-actions");
+  const share=smartButton("复制分工",async()=>{
+    if(teamPlan!==plan)return;
+    const list=[demoTeam?"交龙案例 · 模拟计划":"起造 · 打印计划"];
+    for(const k of Object.keys(plan.waits)){
+      const batches=best.batches.filter(b=>b.device===k);
+      if(batches.length)list.push("样机 "+labelOf(k)+"　"+batches.map(b=>name(b.part)+" × "+parts[b.part-1].qty).join(" → "));
+    }
+    list.push(whyThisPlan(plan,parts),trialSummary(plan),sites.innerText);
+    const text=list.join("\n");
+    try{await navigator.clipboard.writeText(text);share.textContent="已复制";setTimeout(()=>share.textContent="复制分工",1800)}
+    catch{
+      const pane=make("dialog","","copy-plan"),field=make("textarea");
+      field.value=text;field.readOnly=true;field.rows=12;field.setAttribute("aria-label","队伍分工");
+      pane.append(make("h3","选中下方文字复制"),field,smartButton("关闭",()=>pane.close()));
+      pane.onclose=()=>pane.remove();document.body.append(pane);pane.showModal();field.select();
+    }
+  },"quiet");
+  actionsTop.append(next,share);
+  out.querySelector(".case-name").append(actionsTop);
   const ready=$("team-chat").querySelectorAll("[data-chat]");
   const only=plan.one_trip;
   ready[2].textContent=only?"能分两次取呢？":"只能取一次呢？";
@@ -329,10 +338,23 @@ function showTeamSites(planned,invalid){
     return s.name+" 排队 "+(s.queue_count??"未知")+" 单 · "+state;
   });
   const first=earliestSite(planned);
-  const heading=first?(first.impact.margin<0?"校内取件赶不上":"校内预计来得及")+" · "+first.name+" 最早 "+dayTime(first.impact.finish_at)+" 完成":"暂时无法判断校内交付时间";
+  const heading=first?(first.impact.margin<0?"按工坊时段，预计赶不上":"按工坊时段，预计来得及")+" · "+first.name:"暂时无法判断校内交付时间";
   target.title=checks.join(" / ");
   target.parentElement.classList.toggle("missed",!!first&&first.impact.margin<0);
-  target.replaceChildren(make("strong",heading),make("span",(first?(first.impact.margin<0?"算上工坊开放时间，晚 ":"算上工坊开放时间，还剩 ")+Math.abs(first.impact.margin)+" 分钟。":"")+"实际排队请向工坊确认。"));
+  target.replaceChildren(make("strong",heading));
+  if(first){
+    const t=first.impact;
+    const steps=make("span","","handoff-time");
+    const events=[];
+    if(!teamPlan.tasks.length&&teamPlan.best.kit<teamPlan.best.full&&!teamPlan.ready_now)events.push(["首批到手",t.kit_at]);
+    events.push(["全部取齐",t.full_at],["全队完成",t.finish_at]);
+    for(const [what,at] of events){
+      const step=make("span");
+      step.append(make("small",what),make("b",dayTime(at)));steps.append(step);
+    }
+    target.append(steps);
+  }
+  target.append(make("span",(first?(first.impact.margin<0?"预计晚 ":"预计还剩 ")+Math.abs(first.impact.margin)+" 分钟。":"")+"按样机工时推算，实际排队请向工坊确认。"));
 }
 
 function demoSettings(){
