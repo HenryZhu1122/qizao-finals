@@ -289,3 +289,7 @@ body:has(#team-replacement:not([hidden])):has(#team:not([hidden])) #chat-jump{di
 #school-order pre{padding:14px;background:#f6f3f2;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
 #school-order a{font-size:14px}
 #team-result,.team-agent,.ideas button{overflow-wrap:anywhere}
+#team-draft .trial-verdict{display:block;font-size:20px;line-height:1.45;margin:5px 0;color:#126352}
+#team-draft .trial-verdict.late{color:#a21e32}
+#team-draft:not(:empty) small{color:#5d5453;line-height:1.6}
+#team-draft:not(:empty) p{margin:8px 0}

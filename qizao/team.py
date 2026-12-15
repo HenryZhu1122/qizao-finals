@@ -103,15 +103,24 @@ def explicit_updates(text,names):
         return fields
     lines = re.split(r"[。？！；;!？?\n]",text)
     for sentence in lines:
-        for match in re.finditer(r"(?<![a-z])([ab])(?:号机|机|点)?\s*(?:已经|已|又|如果)?"
-                                 r"(恢复接单|恢复了|能接单|可以接单|重新开放|停机|停用|不接单|暂停接单)",sentence,re.I):
+        for match in re.finditer(r"(?<![a-z])([ab])(?:号机|机|点)?\s*(?:已经|已|又|如果|现在)?"
+                                 r"(恢复接单|恢复了|能接单|可以接单|重新开放|停机|停用|不接单|暂停接单|不能用|不可用|可以用|能用|可用)(?![吗么否])",sentence,re.I):
             key=match[1].lower()
-            off=match[2] in ("停机","停用","不接单","暂停接单")
+            off=match[2] in ("停机","停用","不接单","暂停接单","不能用","不可用")
             fields["off_"+key]=off
             wait=re.match(r"[\s，,]*(?:预计|大概|约|还要|再|还需|需要|还|得)*等\s*(\d{1,4})\s*分钟",sentence[match.end():])
             if not off and wait:
                 fields["wait_"+key]=int(wait[1])
         for clause in re.split(r"[，,]",sentence):
+            # Travel is a duration per handoff, not a pickup appointment or deadline.
+            trip=re.fullmatch(
+                r"(?:那|如果|假如|要是|我|我们|现在|把|请|每趟|每次|单次|一趟)*"
+                r"(?:取件(?:路程|耗时|用时|路上|一趟|每趟|每次)?|从工坊(?:走|赶)?回车间|走回车间)"
+                r"(?:每次|每趟|一趟|单程|需要|耗时|要|得|用|大约|约|改为|改成|是|为)*"
+                r"([0-9]{1,4})分(?:钟)?(?:的话|了|呢|还能赶上吗|还来得及吗)?",
+                re.sub(r"\s+","",clause))
+            if trip:
+                fields["pickup"]=int(trip[1])
             done=re.fullmatch(r"\s*(\d+)\s*号(?:零件)?\s*(.{0,80}?)(?:已经|已)?(?:全部|全都|都|全)?"
                               r"(?:拿齐|取齐|全部拿到|都拿到|全部取到|都取到)(?:了)?\s*",clause)
             if done and 1<=int(done[1])<=len(names) and done[2].strip() in ("", names[int(done[1])-1]):
@@ -198,6 +207,8 @@ def team_draft(body, ask):
         '有trial时延续试算的差异会自动合并，只需输出新增变更。明确要求回到原方案或取消试算时输出discard:true。'
         '追问新的等待分钟必须用wait_a或wait_b，沿用trial中正在讨论的机器。程序会自动试算，无需询问是否试算。'
         '明确变更某种待打数量用quantities，如{"quantities":{"2":3}}；已拿齐用done。'
+        '一句中有多个新条件请全部提取，即使最后问来不来得及。pickup 是每趟取件路程分钟，不是出发时间、等候或截止。'
+        '例如“只能去一次，B机能用”返回{"one_trip":true,"off_b":false}。设备可用不等于无需排队。'
         '只能取一次时one_trip为true，能分批取时为false。问学校取件时先说能否赶上，再用各点finish_at说明最早完成时刻。'
         'finish_at是已考虑开门和装配的推演时间，不是校方承诺。校园选点数据对应当前方案，试算取件仅对应试算。'
         '只写明确提及的字段，不能推测。示例格式 {"needed":[2,3],"done":[1],"wait_a":90,'
@@ -219,6 +230,8 @@ def team_draft(body, ask):
         raw.pop("one_trip",None)
     if rule is not None:
         raw.pop("discard",None)
+    if "pickup" in facts and raw.get("minutes")==facts["pickup"] and not re.search("截止|还剩|验车|交付",text):
+        raw.pop("minutes",None)
     if facts and not raw.get("discard"):
         for k,v in facts.items():
             if k=="done" and isinstance(raw.get(k),list):

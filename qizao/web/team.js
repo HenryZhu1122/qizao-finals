@@ -531,7 +531,7 @@ function differences(trial){
 function trialSummary(plan){
   const r=plan.best;
   const margin=plan.minutes-r.finish;
-  return (plan.one_trip?"一次取齐":"可分批取件")+" · "+supportMode(plan.support)+"。假设打完即可取，第 "+r.kit+" 分钟开工，第 "+r.full+" 分钟取齐，第 "+r.finish+" 分钟完成，估算 ¥"+decimal(r.cost)+
+  return (plan.one_trip?"一次取齐":"可分批取件")+" · "+supportMode(plan.support)+"。每趟取件 "+plan.pickup+" 分钟，不计闭馆等待。第 "+r.kit+" 分钟开工，第 "+r.full+" 分钟取齐，第 "+r.finish+" 分钟完成，估算 ¥"+decimal(r.cost)+
     "。样机工期"+(margin<0?"超时 "+(-margin)+" 分钟。":"余量 "+margin+" 分钟。")+
     (r.affordable?"":"超预算 ¥"+decimal(r.cost-plan.budget)+"。");
 }
@@ -546,7 +546,16 @@ function renderTrial(){
   draft.replaceChildren();
   if(!pending)return;
   const preview=pending;
-  draft.append(make("strong","试算中使用的变更 · 尚未采用"),make("p",differences(preview).join("，")));
+  const {best,minutes,waits,pickup}=preview.plan;
+  const margin=minutes-best.finish;
+  const verdict=margin<0?"超时 "+(-margin)+" 分钟":margin?"还剩 "+margin+" 分钟":"刚好赶上";
+  const changes=differences(preview);
+  draft.append(make("small","本次试算 · 原计划未变"),
+    make("strong","按样机估算，"+verdict,margin<0?"trial-verdict late":"trial-verdict"),
+    make("p",changes.join("，")||"与当前条件一致"));
+  const machines=Object.entries(waits).filter(([id])=>!preview.opts["off_"+labelOf(id).toLowerCase()])
+    .map(([id,[a,b]])=>labelOf(id)+" 等 "+(a===b?a:a+"–"+b)+" 分");
+  draft.append(make("small",[...machines,"每趟取件 "+pickup+" 分",preview.plan.one_trip?"一次取齐":"分批可取"].join(" · ")));
   if(teamPlan){
     const elapsed=preview.event?.elapsed||0;
     const old=teamPlan.best,after=preview.plan.best;
@@ -561,7 +570,7 @@ function renderTrial(){
   }
   if(preview.note)draft.append(make("p",preview.note));
   if(preview.campus)draft.append(make("strong",preview.campus));
-  draft.append(make("p",trialSummary(preview.plan)));
+  draft.append(make("p","第 "+best.kit+" 分钟可开工 · 预计 ¥"+decimal(best.cost)+(best.affordable?"":" · 超预算 ¥"+decimal(best.cost-preview.plan.budget))));
   for(const warning of preview.plan.stats.warnings)draft.append(make("p",warning,"error"));
   for(const [i,t] of preview.plan.best.steps.entries())draft.append(make("p",stepText(t,i,preview.list)));
   if(preview.plan.tasks.length)draft.append(make("small","分步工时替代原装配时长。并行步骤假设有独立人手。"));
@@ -621,7 +630,7 @@ async function previewTeam(trial){
   }
   const r=trial.plan.best;
   const order=r.batches.map(b=>labelOf(b.device)+" 打"+trial.list[b.part-1].name).join("，");
-  const sentence=(trial.event?trial.note+"。\n":"")+(trial.campus?trial.campus+"\n":"")+trialSummary(trial.plan)+(teamPlan&&!trial.event?" 和已确认方案比，"+deltaText(r,teamPlan.best):"")+
+  const sentence=(trial.event?trial.note+"。\n":"")+trialSummary(trial.plan)+(teamPlan&&!trial.event?" 和已确认方案比，"+deltaText(r,teamPlan.best):"")+
     (previous?" 和上次试算比，"+deltaText(r,previous.best):"")+(order?"\n"+order+"。":"");
   pending=trial;
   teamChat.record("未采用的试算",JSON.stringify({变更:differences(trial),换版:trial.note,排程:teamDigest(trial.plan),校内核对:trial.campus},null,2));

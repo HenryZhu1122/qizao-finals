@@ -26,7 +26,7 @@
         row.append(make("strong",slack<0?"赶不上，晚 "+(-slack)+" 分钟":slack?"来得及，还剩 "+slack+" 分钟":"刚好赶上，没有余量"),
           make("em",gain>0?"省 "+gain+" 分钟":gain===0?"两种排法用时相同":"慢 "+(-gain)+" 分钟"));
         row.classList.toggle("late",slack<0);
-        glance.replaceChildren(row,make("p",whyThisPlan(plan,list)),scheduleGraphic(plan,list,true),make("small","模拟排队，打完即可取件。实际开放时间请看完整方案。"));
+        glance.replaceChildren(row,make("p",whyThisPlan(plan,list)),scheduleGraphic(plan,list,true),make("small","样机模拟 · 每趟取件 "+plan.pickup+" 分钟。查看完整方案核对工坊开放时间。"));
       }catch(e){
         if(ticket!==seq)return;
         const retry=make("button","重新试算","quiet");retry.onclick=preview;

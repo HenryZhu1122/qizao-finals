@@ -16,6 +16,14 @@ def run():
         return team_draft({"dialog":context,"text":message,"names":["定位框","垫块"],
                            "stl":"must never reach the model"},provider)
 
+    silent=lambda *_: {"check_pickup":True}
+    for msg in ("每趟取件要35分钟，还来得及吗？","把取件路程改为 35 分钟","从工坊走回车间每趟要35分钟"):
+        result=ask(msg,silent)
+        assert result["changes"]=={"pickup":35} and not result["check_pickup"]
+    for msg in ("35分钟后出发","取件要35分钟后才能去","B机能用吗？","为什么取件要35分钟？"):
+        assert not ask(msg,silent)["changes"]
+    assert ask("只能去一次，B机能用，还是四小时验车，怎么安排？",silent)["changes"]=={"one_trip":True,"off_b":False}
+    assert ask("B机不能用，每次取件要25分钟",silent)["changes"]=={"off_b":True,"pickup":25}
     assert ask("那它如果要等 90 分钟呢？")["changes"]=={"wait_b":90}
     assert ask("改成等 2 小时呢")["changes"]=={"wait_b":120}
     assert not ask("不用等 90 分钟了")["changes"]
