@@ -208,7 +208,7 @@ backToPlan.id="close-list";
 backToPlan.onclick=()=>$("team").classList.remove("editing");
 $("team-back").before(backToPlan);
 const job=$("job");
-job.querySelector(".brief-pane").before(job.querySelector(".fields"),job.querySelector("[data-due]"));
+job.prepend(job.querySelector(".fields"),job.querySelector("[data-due]"));
 $("run").before(job.querySelector(".adjust"));
 const assistantPane=job.querySelector(".brief-pane");
 $("result").after(assistantPane);
@@ -216,7 +216,7 @@ $("quick-run").onclick=()=>job.requestSubmit();
 const quickRun=$("quick-run");
 const stack=matchMedia("(max-width:850px)");
 function placeQuickRun(){
-  if(stack.matches)job.querySelector("[data-due]").after(quickRun);
+  if(stack.matches)job.querySelector(".file").after(quickRun);
   else $("result").after(quickRun);
 }
 stack.addEventListener("change",placeQuickRun);

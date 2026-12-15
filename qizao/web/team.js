@@ -170,7 +170,7 @@ function showTeam(plan){
   head.textContent=!best.affordable?"预算不足，还差 ¥"+decimal(best.cost-budget):
     !best.on_time?"样机预计晚 "+(best.finish-minutes)+" 分钟":
     !best.batches.length?"零件已拿齐，剩余工时 "+best.finish+" 分钟":
-    gain>0?"比"+ref+"方案早 "+gain+" 分钟完工":"预计 "+best.finish+" 分钟完成打印和装配";
+    gain>0?(ref==="清单顺序"?"调整打印顺序，提前 "+gain+" 分钟完工":"比「"+ref+"」早 "+gain+" 分钟完工"):"预计 "+best.finish+" 分钟完成打印和装配";
   out.append(make("div",(demoTeam?"交龙校内赛":"我的零件")+"　/　样机估算 · 限时 "+minutes+" 分钟 · "+supportMode(plan.support),"case-name"),head);
   const stats=make("div","","plan-metrics");
   for(const [title,val] of [["装配开工",best.kit+" 分"],["全部取齐",best.full+" 分"],["全队完工",best.finish+" 分"],["估算费用","¥"+decimal(best.cost)]]){
@@ -317,8 +317,9 @@ function showTeam(plan){
   const only=plan.one_trip;
   ready[2].textContent=only?"能分两次取呢？":"只能取一次呢？";
   ready[2].dataset.chat=only?"如果允许分批取件，能早多少？请先试算。":"如果只能一次取齐呢？请先试算。";
-  ready[1].textContent=plan.waits.large?"B 要等两小时":"B 恢复了呢";
-  ready[1].dataset.chat=plan.waits.large?"假如 B 要等 120 分钟，先试算看看。":"假如 B 恢复接单，还要等 20 分钟，和现在比能早多少？先试算。";
+  const longWait=plan.waits.large?.[0]===120&&plan.waits.large[1]===120;
+  ready[1].textContent=longWait?"B 只等 20 分钟呢？":plan.waits.large?"B 要等两小时呢？":"B 恢复了呢？";
+  ready[1].dataset.chat=longWait?"假如 B 只需等 20 分钟，先试算看看。":plan.waits.large?"假如 B 要等 120 分钟，先试算看看。":"假如 B 恢复接单，还要等 20 分钟，和现在比能早多少？先试算。";
 }
 
 function earliestSite(planned){

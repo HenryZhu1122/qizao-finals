@@ -30,27 +30,27 @@
       <img class="workshop-art" alt="" src="/workshop.webp" fetchpriority="high">
       <div class="banner-copy"><p class="kicker">交龙校内赛　 /　 模拟任务</p>
       <h1>还要打印 6 件，<br><em>4 小时后能验车吗？</em></h1>
-      <p class="sub">拿到定位框和垫块，队友就能开始装配。<br>剩下的支架，能不能晚一点拿？</p>
+      <p class="sub">装配要 1 小时，只等定位框和垫块。<br>把支架留到最后打，能赶上吗？</p>
       <div class="start-actions">
-        <button type="button" class="upload" id="upload-all" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>上传 STL</button>
+        <button type="button" class="upload" id="upload-all" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>上传我的 STL</button>
         <input type="file" id="unified" multiple accept=".stl" hidden>
-        <button type="button" id="team-demo" disabled>看起造怎么排　→</button>
+        <button type="button" id="team-demo" disabled>体验交龙案例　→</button>
       </div>
       <p class="tip" id="drop-note" role="status">也可拖入 1–5 份 STL，单份 ≤ 2 MiB。请勿上传保密图纸。</p></div>
       <button type="button" id="view-parts"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></svg>查看 6 件模型</button>
       <section id="now" aria-label="交龙案例即时试算">
         <div class="scenario-control">
-          <h2>试着改个条件</h2>
+          <h2>换个条件再算</h2>
           <div class="case-switch" role="group" aria-label="切换案例并立即试算">
             <button id="one-case" aria-pressed="true" type="button">一台</button>
             <button id="two-case" aria-pressed="false" type="button">两台</button>
             <button id="rush-case" aria-pressed="false" type="button">排队高峰</button>
           </div>
           <p id="machine-note">只有 A 可用，预计等 15–35 分钟</p>
-          <label class="try-trip">只能去取一次<input type="checkbox" id="only-once" role="switch"></label>
+          <label class="try-trip">只能跑一趟取件<input type="checkbox" id="only-once" role="switch"></label>
         </div>
         <div id="glance" role="status">正在读取示例 STL，试算打印顺序…</div>
-        <button type="button" id="inspect-demo">查看完整方案 →</button>
+        <button type="button" id="inspect-demo">看详细排程 →</button>
       </section>
     </section>
     <dialog id="parts-view" aria-labelledby="parts-title">
@@ -104,7 +104,7 @@
             <label>取件路程（分）<input id="team-pickup" type="number" value="10" min="0" max="120" required></label>
             <label>剩余预算（元）<input id="team-budget" type="number" value="60" min="0" step="0.01" max="10000" required></label>
           </div>
-          <div class="trip-row"><label class="check"><input type="checkbox" id="team-one_trip">只能一次取齐</label><small>待打的零件一起取，已拿齐的件照常使用。</small><button class="quiet" type="button" data-due="team-minutes">按日期换算截止时间</button></div>
+          <div class="trip-row"><label class="check"><input type="checkbox" id="team-one_trip">只能一次取齐</label><small>待打的零件一起取，已拿齐的件照常使用。</small><button class="quiet" type="button" data-due="team-minutes">按日期选择截止时间</button></div>
           <details id="machine-options"><summary>打印支撑与设备排队时间</summary>
           <div class="trip-row">
             <label class="check"><input type="checkbox" id="team-support" aria-describedby="team-support-note">为全部待打件启用自动支撑</label>
@@ -178,7 +178,7 @@
               <label for="unit">文件导出单位</label>
               <select id="unit" disabled><option value="mm">毫米</option><option value="cm">厘米</option><option value="in">英寸</option></select>
             </div>
-            <small>STL 不包含可靠的单位信息。支持 2 MiB 以内、最多 20,000 面的闭合网格。</small>
+            <small>请核对下方尺寸。STL 不记录单位，支持 2 MiB、2 万面以内的闭合模型。</small>
             <div id="mesh-check" aria-live="polite"></div>
             <a class="sample-link" href="/sample.stl" download="qizao-stand.stl">下载示例 STL</a>
           </div>
@@ -216,10 +216,10 @@
           <div class="fields">
             <label>数量（件）<input id="quantity" type="number" min="1" max="16" step="1" value="6" required></label>
             <label>预算（元）<input id="budget" type="number" min="0.01" max="10000" step="0.01" value="60" required></label>
-            <label>剩余时间（分）<input id="minutes" type="number" min="1" max="10080" step="1" value="260" required></label>
+            <label>距截止（分）<input id="minutes" type="number" min="1" max="10080" step="1" value="260" required></label>
           </div>
           <button type="button" class="primary" id="quick-run" disabled>计算工时和费用</button>
-        <button type="button" class="quiet" data-due="minutes">按日期换算截止时间</button>
+        <button type="button" class="quiet" data-due="minutes">按日期选择截止时间</button>
           <fieldset>
             <legend>切片、取件与试装</legend>
             <label class="check"><input id="support" type="checkbox">启用自动支撑</label>
@@ -267,6 +267,11 @@
           <li id="step-check">模型预检</li><li id="step-slice">样盘切片</li><li id="step-plan">交付比较</li>
         </ol>
         <p id="notice" aria-live="polite"></p>
+        <div id="quote-brief" hidden>
+          <div class="quote-head"><strong>本次试算</strong><span>不会提交订单</span></div>
+          <div class="quote-numbers"></div>
+          <p id="quote-note"></p>
+        </div>
         <div id="result"><div class="empty"><b>先确认件数和时间</b><p>可以试算内置支架，也可以上传你自己的模型。</p></div></div>
         <section class="campus-card" aria-labelledby="campus-title">
           <h3 id="campus-title">交大 3D 打印服务</h3>

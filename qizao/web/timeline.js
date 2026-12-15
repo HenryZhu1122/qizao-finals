@@ -21,7 +21,7 @@ function whyThisPlan(plan,list){
   const label=n=>list[n-1].name;
   if(!r.batches.length)return "零件已全部拿齐，接下来只需安排剩余工序。";
   if(plan.tasks.length)return "按零件到手时间和前置工序安排，能并行的步骤需要不同队员负责。";
-  if(one_trip&&!plan.ready_now)return "只能取一次，要等全部零件到手"+(work?"才能装配。给装配留出 "+spanText(work)+"。":"。");
+  if(one_trip&&!plan.ready_now)return "只能跑一趟，第 "+r.full+" 分钟才能拿齐。"+(work?"之后还要装配 "+spanText(work)+"。":"");
   if(base==="最快取齐")return "另一种排法能早 "+(r.full-prev.full)+" 分钟拿齐零件，但全队会晚 "+(prev.finish-r.finish)+" 分钟装完。";
   const needed=r.batches.filter(b=>list[b.part-1].needed).map(b=>label(b.part));
   const overlap=Math.max(0,Math.min(work,r.full-r.kit));
@@ -31,7 +31,9 @@ function whyThisPlan(plan,list){
     return "把"+label(last.part)+"安排给 "+labelOf(last.device)+" 机。虽晚 "+(r.kit-prev.kit)+" 分钟开工，却能早 "+(prev.full-r.full)+" 分钟取齐。";
   }
   if(r.full===prev.full&&overlap&&prev.finish>r.finish){
-    return start+"第 "+r.kit+" 分钟就能开工，等余件时可以装配 "+spanText(overlap)+"。";
+    if(overlap===work&&r.kit+work<=r.full&&prev.finish-r.finish===work)
+      return start+"第 "+r.kit+" 分钟开工。两种排法都在第 "+r.full+" 分钟取齐，起造这时已装完。";
+    return start+"第 "+r.kit+" 分钟开始装配，等余件时可先装 "+spanText(overlap)+"。";
   }
   return start+(overlap?"余件还没到手时，可先装 "+spanText(overlap)+"。":work?"还要留出 "+spanText(work)+" 装配。":"取齐后即可交付。");
 }

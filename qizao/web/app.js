@@ -637,7 +637,7 @@ function render(plan, previous) {
   result.append(make("p",plan.completed
     ? `已记录 ${plan.input.quantity} 件和实际花费 ¥${decimal(plan.input.progress.spent)}，无需安排新样盘。`
     : rec
-    ? `按最长等待时间估算，距截止还剩 ${plan.input.minutes-rec.upper_minutes} 分钟，预算还剩 ¥${decimal(plan.input.budget-rec.cost)}。`
+    ? `按样机最长等待时间估算，距截止还剩 ${plan.input.minutes-rec.upper_minutes} 分钟，预算还剩 ¥${decimal(plan.input.budget-rec.cost)}。另请核对工坊取件时段。`
     : noRoute?"请查看下方的设备检查结果，核对单位、摆放方向和设备状态。":"查看需要延长的期限或增加的预算，确认后可以复算。"));
   if(active && plan.input.fit_minutes) result.append(make("p",fitNote(active,plan.input.fit_minutes)));
   if(rec && plan.input.milestone){
@@ -751,6 +751,26 @@ function inputsChanged(){
   return JSON.stringify(formInputs())!==lastInputs || ($("file").files[0] || null)!==lastFile;
 }
 
+function refreshQuote(){
+  const card=$("quote-brief"), stale=current&&inputsChanged();
+  card.hidden=Boolean(current&&!stale);
+  $("single").classList.toggle("stale-quote",Boolean(stale));
+  if(card.hidden){$("quick-run").textContent="计算工时和费用";return;}
+  card.querySelector("strong").textContent=stale?"条件已变，请重新计算":"本次试算";
+  $("quick-run").textContent=stale?"按新条件重新计算":"计算工时和费用";
+  const fields=[["quantity","打印数量","件"],["minutes","距截止",""],["budget","预算","元"]];
+  card.querySelector(".quote-numbers").replaceChildren(...fields.map(([id,label,unit])=>{
+    const input=$(id),node=make("div"),n=input.valueAsNumber;
+    node.append(make("small",label),make("strong",!Number.isFinite(n)||!input.validity.valid?"请核对":
+      id==="minutes"?(n<60?n+" 分钟":Math.floor(n/60)+" 小时"+(n%60?" "+n%60+" 分":"")):n+" "+unit));
+    return node;
+  }));
+  $("quote-note").textContent=[
+    $("fit").checked?"先试装 1 件":$("parallel").checked?"允许双机并行":"单机打印",
+    $("support").checked?"自动支撑":"不加支撑",
+    $("milestone").checked?"先取 "+$("first-pieces").value+" 件":"无需分批"
+  ].join("　·　");
+}
 function syncMilestone(){
   const total=$("quantity").valueAsNumber;
   const remaining=total-($("recovery").checked?$("accepted").valueAsNumber:0);
@@ -770,9 +790,11 @@ function syncMilestone(){
   $("recovery-fields").hidden=!$("recovery").checked;
   for(const id of ["accepted","spent","ready-a","ready-b"]) $(id).disabled=busy||!$("recovery").checked;
   $("accepted").max=String($("quantity").valueAsNumber||16);
+  refreshQuote();
 }
 
 function status(text,error=false) {
+  refreshQuote();
   $("notice").textContent = text;
   $("notice").className = error ? "error" : "result-meta";
 }
@@ -789,7 +811,7 @@ function setBusy(value) {
 $("job").addEventListener("input",()=>{
   syncMilestone();
   $("export").disabled=$("handoff").disabled=busy || !current || inputsChanged();
-  if (current && !busy) status(inputsChanged()?"输入已修改，下方仍显示上一次结果。":"");
+  if (current && !busy && !$("notice").classList.contains("error")) status("");
   if (schoolPlan && schoolTaskKey!==JSON.stringify(schoolFields())) {
     schoolPlan=null;
     $("campus-export").disabled=true;
@@ -860,7 +882,7 @@ $("job").addEventListener("submit",async event=>{
     if(update) plan.agent=update;
     acceptPlan(plan,fields,f);
   } catch(error) {
-    status(error.message + (current ? " 下方仍显示上一次成功结果。" : ""),true);
+    status(error.message + (current && !inputsChanged() ? " 下方仍显示上一次成功结果。" : ""),true);
   } finally {
     setBusy(false);
   }
