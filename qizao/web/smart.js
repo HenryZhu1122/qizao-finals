@@ -109,12 +109,23 @@ function openOrder(team,hint="",prefill=false){
       const d=await post("/api/order-note",{brief:brief.value.trim()});
       if(!dialog.open||!dialog.contains(fill))return;
       log.record("申请草稿",JSON.stringify(d,null,2));
-      const match=(e,v)=>[...e.options].filter(o=>o.value.includes(v)||v.includes(o.value));
+      const match=(e,v)=>{
+        const normalize=x=>{
+          const label=String(x).normalize("NFKC").replace(/\s/g,"").toLowerCase();
+          return e===color?label.replace(/\(.*?\)/g,"").replace(/^随机(?:颜色|色)?$/,"随机").replace(/色$/,""):label;
+        };
+        const key=normalize(v),options=[...e.options].filter(o=>!o.disabled&&normalize(o.value));
+        if(!key)return [];
+        const exact=options.filter(o=>normalize(o.value)===key);
+        if(exact.length||e===color)return exact;
+        return options.filter(o=>normalize(o.value).includes(key)||key.includes(normalize(o.value)));
+      };
       let missed=[];
       if(d.site){const a=match(site,d.site);if(a.length===1){site.value=a[0].value;colors()}else missed.push("地点")}
-      if(d.color){const a=match(color,d.color);if(a.length===1)color.value=a[0].value;else missed.push("颜色")}
+      const requested=d.color||(/(?:^|[，,、。\s])随机(?:色|颜色)?(?:$|[，,、。\s])/.test(brief.value)?"随机":"");
+      if(requested){const a=match(color,requested);if(a.length===1)color.value=a[0].value;else missed.push("颜色")}
       note.value=(d.note||"").slice(0,note.maxLength);
-      tip.textContent="DeepSeek 已试填，请逐项核对。"+(missed.length?missed.join("、")+"未匹配，保留默认值，请手选。":"")+
+      tip.textContent="DeepSeek 已试填，请逐项核对。"+(missed.length?missed.join("、")+"未匹配，请手动核对选项。":"")+
         (d.note?.length>note.maxLength?"备注过长，已截短，请核对。":"");update();
     }catch(e){tip.textContent=e.message}finally{fill.disabled=false}
   },"primary");
@@ -130,6 +141,7 @@ function openOrder(team,hint="",prefill=false){
   smartLabel(dialog,"打印地点",site);smartLabel(dialog,material.name+" · 材料颜色",color);
   smartLabel(dialog,firstOnly?"补充工艺备注（可空，最多 "+note.maxLength+" 字）":"工艺备注（可空）",note);
   const list=rows.map(x=>({name:x.file?.name||x.name,qty:x.qty,unit:x.unit}));
+  dialog.append(make("p","学校按积分计费。若要暂停放入磁铁、螺母等嵌件，请先和工坊确认暂停层。样机估时不含人工暂停。","micro"));
   const sheet=make("pre"),status=make("p","","micro");
   function data(){return {version:1,site:site.value,material:material.name,color:color.value,note:trialNote+note.value,files:list}}
   function update(){

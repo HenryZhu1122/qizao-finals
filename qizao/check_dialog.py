@@ -17,6 +17,12 @@ def run():
                            "stl":"must never reach the model"},provider)
 
     silent=lambda *_: {"check_pickup":True}
+    example="预算加到 95 元、时限延长到 900 分钟，并打开自动支撑，先试算给我看。"
+    assert ask(example,silent)["changes"]=={"support":True,"budget":95,"minutes":900}
+    assert ask("关闭自动支撑",lambda *_:{"support":True})["changes"]=={"support":False}
+    assert ask("先不要打开自动支撑",silent)["changes"]=={"support":False}
+    for msg in ("需要开自动支撑吗？","只给1号加支撑","打开支撑，然后关闭支撑","为什么要开支撑？"):
+        assert not ask(msg,lambda *_:{"support":True})["changes"]
     for msg in ("每趟取件要35分钟，还来得及吗？","把取件路程改为 35 分钟","从工坊走回车间每趟要35分钟"):
         result=ask(msg,silent)
         assert result["changes"]=={"pickup":35} and not result["check_pickup"]

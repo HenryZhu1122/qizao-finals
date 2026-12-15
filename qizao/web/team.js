@@ -173,7 +173,7 @@ function showTeam(plan){
     gain>0?(ref==="清单顺序"?"调整打印顺序，提前 "+gain+" 分钟完工":"比「"+ref+"」早 "+gain+" 分钟完工"):"预计 "+best.finish+" 分钟完成打印和装配";
   out.append(make("div",(demoTeam?"交龙校内赛":"我的零件")+"　/　样机估算 · 限时 "+minutes+" 分钟 · "+supportMode(plan.support),"case-name"),head);
   const stats=make("div","","plan-metrics");
-  for(const [title,val] of [["装配开工",best.kit+" 分"],["全部取齐",best.full+" 分"],["全队完工",best.finish+" 分"],["估算费用","¥"+decimal(best.cost)]]){
+  for(const [title,val] of [["装配开工",best.kit+" 分"],["全部取齐",best.full+" 分"],["全队完工",best.finish+" 分"],["样机估价","¥"+decimal(best.cost)]]){
     const tile=make("div");tile.append(make("small",title),make("strong",val));stats.append(tile);
   }
   const detailed=!!plan.tasks.length;
@@ -355,7 +355,7 @@ function showTeamSites(planned,invalid){
     }
     target.append(steps);
   }
-  target.append(make("span",(first?(first.impact.margin<0?"预计晚 ":"预计还剩 ")+Math.abs(first.impact.margin)+" 分钟。":"")+"按样机工时推算，实际排队请向工坊确认。"));
+  target.append(make("span",(first?(first.impact.margin<0?"预计晚 ":"预计还剩 ")+Math.abs(first.impact.margin)+" 分钟。":"")+"按样机工时推算，排队单数不折算为分钟，实际排队请向工坊确认。"));
 }
 
 function demoSettings(){
@@ -435,7 +435,7 @@ teamField("form").onsubmit=e=>{e.preventDefault();calculate()};
 const teamChat=conversationLog("team-log");
 let pending=null;
 const goals={full:"优先拿齐全部零件",finish:"尽早完成联调",cost:"预算优先",kit:"装配组先开工"};
-const changeLabels={one_trip:"只能一次取齐",minutes:"剩余分钟",work:"装配分钟",budget:"剩余预算（元）",pickup:"取件分钟",
+const changeLabels={support:"自动支撑",one_trip:"只能一次取齐",minutes:"剩余分钟",work:"装配分钟",budget:"剩余预算（元）",pickup:"取件分钟",
   wait_a:"A 等待分钟",wait_b:"B 等待分钟",off_a:"A 停用",off_b:"B 停用",goal:"优先目标"};
 
 function dropTrial(){
@@ -505,6 +505,9 @@ function makeTrial(changes){
     }
     else if(Object.hasOwn(changeLabels,k)) opts[k]=v;
   }
+  if(Object.hasOwn(changes,"support")&&opts.support!==(pending?.opts.support??settings().support)){
+    opts.records=recordsBySupport[opts.support].slice();
+  }
   if(Object.hasOwn(changes,"work")&&!changes.tasks)opts.tasks=[];
   return {list,opts,note:pending?.note||"",event:pending?.event};
 }
@@ -515,7 +518,8 @@ function differences(trial){
   const show=x=>typeof x==="boolean"?(x?"是":"否"):(goals[x]??x??"默认");
   for(const [key,label] of Object.entries(changeLabels)){
     if(old[key]===trial.opts[key])continue;
-    if(key==="one_trip")diff.push(trial.opts[key]?"可分批取件 → 一次取齐":"一次取齐 → 可分批取件");
+    if(key==="support")diff.push(supportMode(old.support)+" → "+supportMode(trial.opts.support));
+    else if(key==="one_trip")diff.push(trial.opts[key]?"可分批取件 → 一次取齐":"一次取齐 → 可分批取件");
     else if(key.startsWith("off_"))diff.push("样机 "+key.slice(-1).toUpperCase()+(trial.opts[key]?" 停用":" 恢复接单"));
     else diff.push(label+" "+show(old[key])+" → "+show(trial.opts[key]));
   }
@@ -556,7 +560,7 @@ function renderTrial(){
     make("p",changes.join("，")||"与当前条件一致"));
   const machines=Object.entries(waits).filter(([id])=>!preview.opts["off_"+labelOf(id).toLowerCase()])
     .map(([id,[a,b]])=>labelOf(id)+" 等 "+(a===b?a:a+"–"+b)+" 分");
-  draft.append(make("small",[...machines,"每趟取件 "+pickup+" 分",preview.plan.one_trip?"一次取齐":"分批可取"].join(" · ")));
+  draft.append(make("small",[supportMode(preview.plan.support),...machines,"每趟取件 "+pickup+" 分",preview.plan.one_trip?"一次取齐":"分批可取"].join(" · ")));
   if(teamPlan){
     const elapsed=preview.event?.elapsed||0;
     const old=teamPlan.best,after=preview.plan.best;

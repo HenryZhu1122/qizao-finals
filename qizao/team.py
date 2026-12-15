@@ -111,7 +111,7 @@ def explicit_updates(text,names):
             wait=re.match(r"[\s，,]*(?:预计|大概|约|还要|再|还需|需要|还|得)*等\s*(\d{1,4})\s*分钟",sentence[match.end():])
             if not off and wait:
                 fields["wait_"+key]=int(wait[1])
-        for clause in re.split(r"[，,]",sentence):
+        for clause in re.split(r"[，,、]",sentence):
             # Travel is a duration per handoff, not a pickup appointment or deadline.
             trip=re.fullmatch(
                 r"(?:那|如果|假如|要是|我|我们|现在|把|请|每趟|每次|单次|一趟)*"
@@ -121,6 +121,9 @@ def explicit_updates(text,names):
                 re.sub(r"\s+","",clause))
             if trip:
                 fields["pickup"]=int(trip[1])
+            limit=re.fullmatch(r"\s*(?:把|将)?(预算|时限|期限)(?:加到|延长到|改成|调到|改为|调整为|设为)\s*([0-9]+)\s*(元|分钟)\s*",clause)
+            if limit and (limit[1]=="预算") == (limit[3]=="元"):
+                fields["budget" if limit[1]=="预算" else "minutes"]=int(limit[2])
             done=re.fullmatch(r"\s*(\d+)\s*号(?:零件)?\s*(.{0,80}?)(?:已经|已)?(?:全部|全都|都|全)?"
                               r"(?:拿齐|取齐|全部拿到|都拿到|全部取到|都取到)(?:了)?\s*",clause)
             if done and 1<=int(done[1])<=len(names) and done[2].strip() in ("", names[int(done[1])-1]):
@@ -162,6 +165,22 @@ def pickup_note(text, note):
     return (("一次取齐" if rule else "可分批取件")+("，"+extra if extra else ""))[:80]
 
 
+def support_request(text):
+    """Only explicit, whole-job process changes may select a different slice profile."""
+    if "支撑" not in text or explanation_only(text):
+        return None
+    s = re.sub(r"\s+", "", text)
+    if re.search(r"要不要|需不需要|是否|能否|可不可以|能不能|建议|支撑(?:吗|么)|保持原|不要改|别改|不用改|不关闭|别关闭|不关|不取消|不要关|别关|不想关",s):
+        return None
+    commands = re.findall(r"(不要|不用|不需要|无需|别|不|取消|关闭|禁用|关掉|去掉|打开|启用|开启|加上|加|使用|开)(?:打开|启用|开启|加上|加|使用|开)?(?:自动)?支撑",s)
+    if not commands:
+        return None
+    flags = {op in ("打开","启用","开启","加上","加","使用","开") for op in commands}
+    if len(flags)>1 or re.search(r"(?:只给|仅给|只对|仅对|单独|[0-9]+号|只为|仅为)[^，,。；;]{0,16}支撑",s):
+        return "clarify"
+    return flags.pop()
+
+
 def team_draft(body, ask):
     text = body.get("text")
     names = body.get("names")
@@ -176,6 +195,11 @@ def team_draft(body, ask):
         ctx["本轮意图"] = "只解释现有条件，保留当前清单和未采用的试算，只输出 answer。"
     wait = None if read_only else continued_wait(text,ctx)
     facts = {} if read_only else explicit_updates(text,names)
+    support = support_request(text)
+    if support == "clarify":
+        return dict(changes={},answer="当前自动支撑对全部待打件生效。请确认要全部开启还是全部关闭，其他条件也请一起重述。",replace_part=None,check_pickup=False,discard=False)
+    if support is not None:
+        facts["support"] = support
     rule = pickup_rule(text)
     if rule=="conflict":
         return dict(changes={},answer="你同时提到了两种取件方式。请确认要一次取齐，还是可以分批取件？",replace_part=None,check_pickup=False,discard=False)
@@ -207,6 +231,7 @@ def team_draft(body, ask):
         '有trial时延续试算的差异会自动合并，只需输出新增变更。明确要求回到原方案或取消试算时输出discard:true。'
         '追问新的等待分钟必须用wait_a或wait_b，沿用trial中正在讨论的机器。程序会自动试算，无需询问是否试算。'
         '明确变更某种待打数量用quantities，如{"quantities":{"2":3}}；已拿齐用done。'
+        'support 是全部待打件的自动支撑开关，明确开启为 true、关闭为 false。支撑不包含暂停放入嵌件的工时。'
         '一句中有多个新条件请全部提取，即使最后问来不来得及。pickup 是每趟取件路程分钟，不是出发时间、等候或截止。'
         '例如“只能去一次，B机能用”返回{"one_trip":true,"off_b":false}。设备可用不等于无需排队。'
         '只能取一次时one_trip为true，能分批取时为false。问学校取件时先说能否赶上，再用各点finish_at说明最早完成时刻。'
@@ -240,6 +265,8 @@ def team_draft(body, ask):
     if wait:
         # A model may correctly resolve the referent in prose but omit the tool argument.
         raw = {wait[0]:wait[1]}
+    if support is not None and not raw.get("discard"):
+        changes["support"] = support
     if raw.get("goal") in ("finish","kit","cost","full"):
         changes["goal"] = raw["goal"]
     for key, low, high in (("wait_a",0,1440),("wait_b",0,1440),("minutes",1,10080),
