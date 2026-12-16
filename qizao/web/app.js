@@ -14,6 +14,8 @@ let checkedModel = null;
 let checkVersion = 0;
 let slicerReady = false;
 let trialFile = null;
+// Track provenance on each File. Clearing the trial UI or copying a team row must not relabel an example.
+const sampleFiles = new WeakSet();
 
 let previewSequence = 0;
 
@@ -1240,6 +1242,8 @@ $("revision-run").addEventListener("click",async()=>{
     const transfer=new DataTransfer();
     transfer.items.add(file);
     $("file").files=transfer.files;
+    const assigned=$("file").files[0];
+    if(sampleFiles.has(file))sampleFiles.add(assigned);
     $("file-name").textContent="修订模型 · "+file.name;
     $("unit").value=unit;
     $("quantity").value=target;
@@ -1258,7 +1262,7 @@ $("revision-run").addEventListener("click",async()=>{
     plan.revision.summary=summary;
     plan.revision.comparison=compareOpenings(previous.mesh,plan.mesh);
     clearTrial();
-    acceptPlan(plan,formInputs(),file);
+    acceptPlan(plan,formInputs(),assigned);
     $("assist-status").hidden=false;
     $("assist-status").textContent=summary;
     singleChat.add("assistant",summary+" "+plan.revision.comparison,"换版结果");
@@ -1314,6 +1318,7 @@ async function loadFrame(width,input){
   const transfer=new DataTransfer();
   transfer.items.add(new File([await response.blob()],name,{type:"model/stl"}));
   input.files=transfer.files;
+  sampleFiles.add(input.files[0]);
   return input.files[0];
 }
 

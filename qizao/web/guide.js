@@ -58,7 +58,7 @@
     }else if(step===1){
       prompt("点一句常用问题，或直接说说现场有什么变化。","下一步 · 换版",()=>visit(2));
     }else if(step===2){
-      const idx=parts.findIndex(p=>p.file.name==="frame-opening-9mm.stl"&&!p.done);
+      const idx=parts.findIndex(p=>sampleFiles.has(p.file)&&p.file.name==="frame-opening-9mm.stl"&&!p.done);
       if(idx<0){
         prompt("请核对新版排程，再准备校内申请。","下一步 · 申请",()=>visit(3));return;
       }

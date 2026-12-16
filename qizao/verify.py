@@ -3,6 +3,8 @@
 Inputs shared with the planner: validated requests, device profiles and plate
 measurements. Never call its route generator, objective, or task scheduler.
 """
+from decimal import Decimal, ROUND_HALF_EVEN
+from fractions import Fraction
 from itertools import product, permutations
 from math import ceil
 from statistics import median
@@ -23,12 +25,15 @@ def verify(body, resources, choices, result):
     once = body.get("one_trip", False)
     tasks = body.get("tasks", [])
     waits, rate, specs = {}, {}, {}
-    for name, d in live.items():
-        w = body.get("wait_"+("a" if name=="small" else "b"))
-        waits[name] = list(d.queue) if w is None else [w,w]
-        samples = [s["actual"]/s["predicted"] for s in body.get("records",[]) if s["device"]==name]
+    for d in resources:
+        name = d.id
+        if name in live:
+            w = body.get("wait_"+("a" if name=="small" else "b"))
+            waits[name] = list(d.queue) if w is None else [w,w]
+        samples = [Fraction(s["actual"],s["predicted"]) for s in body.get("records",[]) if s["device"]==name]
         if samples:
             rate[name] = round(1+(median(samples)-1)*len(samples)/(len(samples)+2),4)
+    require(result["factors"]=={k:float(v) for k,v in rate.items()},"校准系数不符")
     require(result["waits"]==waits and result["one_trip"]==once and result["goal"]==goal
             and result["minutes"]==due and result["budget"]==limit and result["work"]==work
             and result["pickup"]==pickup, "输入条件已变化")
@@ -37,8 +42,9 @@ def verify(body, resources, choices, result):
                 and all(k>0 for k in m["loads"]), "分盘数量或设备不符")
         plates = [m["slices"][k] for k in m["loads"]]
         seconds = sum(p["seconds"] for p in plates)
-        grams = sum(p["grams"] for p in plates)
-        cost = round(seconds*live[name].hourly/3600+grams*MATERIAL_PRICE,2)
+        grams = sum(Decimal(str(p["grams"])) for p in plates)
+        price = Decimal(seconds*live[name].hourly)/3600+grams*Decimal(str(MATERIAL_PRICE))
+        cost = float(price.quantize(Decimal("0.01"),rounding=ROUND_HALF_EVEN))
         require(seconds==m["seconds"] and cost==m["cost"], "切片工时或费用不符")
         specs[n,name] = (ceil(seconds*rate.get(name,1))+300*(len(plates)-1),cost)
 
@@ -115,6 +121,19 @@ def verify(body, resources, choices, result):
         actual=[(b["part"],b["device"],b["start"],b["end"],b["earliest"],b["cost"],tuple(b["loads"]))
                 for b in route["batches"]]
         require(sorted(actual)==sorted(lines),"设备时间、换盘间隔或批次数量不符")
+        early={line[0]:line[4]+pickup for line in lines}
+        first_full=max(early.values(),default=0)
+        if once:
+            early=dict.fromkeys(rows,first_full)
+        if tasks:
+            # A dependent step cannot start before its predecessors.
+            first_kit=min(max((early.get(n,0) for n in task.get("parts",[])),default=0)
+                          for task in tasks if not task.get("after"))
+        else:
+            first_kit=max((early[n] for n,r in rows.items() if r["needed"]),default=0)
+        require(route["full_min"]==first_full and route["kit_min"]==first_kit,"最早开工或取齐时间不符")
+        if mode=="best":
+            require(result["ready_now"]==(v["kit"]==0),"开工状态不符")
         require(len(route["steps"])==len(times) and all(
             (s["start"],s["end"])==t and s["parts"]==sorted(set(src.get("parts",[])))
             and s["after"]==sorted(set(src.get("after",[]))) and s["minutes"]==src["minutes"]

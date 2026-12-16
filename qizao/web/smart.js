@@ -94,8 +94,8 @@ function openOrder(team,hint="",prefill=false){
   const trialNote=firstOnly?"本次仅打印 1 件试装，余下 "+(remaining-1)+" 件待验收通过后另行申请。":"";
   const rows=team?plan.best.batches.map(b=>parts[b.part-1]):[{file:lastFile,name:$("model-name").textContent,unit:$("unit").value,qty:firstOnly?1:remaining}];
   if(!rows.length||!rows[0].qty)return fail("没有待打零件。");
-  const isSample=team?demoTeam:!lastFile||!!trialFile;
-  if(isSample)dialog.append(make("p","案例预览 · 不导出示例订单，请使用本人真实图纸。","error"));
+  const isSample=rows.some(x=>!x.file||sampleFiles.has(x.file));
+  if(isSample)dialog.append(make("p","案例预览 · 待打清单仍含内置示例，不能导出或暂存申请。请改用自己的 STL。","error"));
   if(firstOnly)dialog.append(make("p",trialNote+"试装通过后，请回到当前任务登记验收并重新排程。"));
   const brief=make("textarea");brief.value=prefill?"学创 C101，白色，孔朝上，"+(plan.one_trip?"一次取齐。":"可分批取件。"):hint;brief.placeholder="例如：学创C101，白色，孔朝上，想分批取件";brief.maxLength=400;
   smartLabel(dialog,"用一句话填写地点、颜色和工艺备注",brief);
@@ -144,23 +144,43 @@ function openOrder(team,hint="",prefill=false){
   dialog.append(make("p","学校按积分计费。若要暂停放入磁铁、螺母等嵌件，请先和工坊确认暂停层。样机估时不含人工暂停。","micro"));
   const sheet=make("pre"),status=make("p","","micro");
   function data(){return {version:1,site:site.value,material:material.name,color:color.value,note:trialNote+note.value,files:list}}
+  // The downloaded JSON and the extension's temporary draft use the same format (helper/popup.js).
+  function orderIssue(draft){
+    if((team?teamPlan:current)!==plan||(team?pending:inputsChanged()))return "任务已变化，请关闭草稿并重新计算。";
+    if(list.some(x=>!Number.isInteger(x.qty)||x.qty<1||x.qty>10))
+      return "填表助手每份文件仅支持 1–10 件，本次不能导出或暂存。请先核对学校平台的数量上限，再决定分单或手动填写。";
+    if(new Set(list.map(x=>x.name)).size!==list.length)
+      return "文件名重复。请使用互不重名的文件，重新上传并计算后再导出或暂存。";
+    if(draft.material!=="PLA"||list.some(x=>x.unit!=="mm"||!/[.]stl$/i.test(x.name)))
+      return "填表助手仅支持 PLA 和毫米制 STL。请核对材料和文件单位，或在学校平台手动填写。";
+    if(!draft.site||!draft.color||[draft.site,draft.color,draft.note].some(s=>s.length>100))
+      return "填表助手无法使用当前地点、颜色或备注，请重新核对。";
+    return "";
+  }
+  const issue=make("p","","error");
+  issue.setAttribute("role","alert");
+  const helperTip=make("p","已安装助手？保持此窗口打开，点击浏览器的起造扩展暂存草稿，再去学校页面选同名文件并点扩展填表。","micro");
+  const save=smartButton("导出填表文件",()=>{
+    update();
+    if(dialog.dataset.draft)download(dialog.dataset.draft,"application/json","起造-校内申请.json");
+  });
   function update(){
     const x=school.sites.find(s=>s.name===site.value);
     const draft=data();
-    if(!isSample&&list.every(x=>x.unit==="mm")&&material.name==="PLA")dialog.dataset.draft=JSON.stringify(draft);
+    issue.textContent=isSample?"":orderIssue(draft);
+    issue.hidden=!issue.textContent;
+    save.disabled=helperTip.hidden=isSample||!!issue.textContent;
+    if(save.disabled)delete dialog.dataset.draft;
+    else dialog.dataset.draft=JSON.stringify(draft);
     sheet.textContent=[draft.site+" · "+draft.material+" · "+draft.color,...draft.files.map(x=>x.name+" × "+x.qty+" ("+x.unit+")"),draft.note].join("\n");
     status.textContent="排队 "+(x?.queue_count??"未知")+" 单。"+(school.color!==color.value?"颜色已变，请在校园取件重新核对时段。":x?.impact?campusOutcome(x):"请向工坊核实取件时间。");
   }
   site.onchange=()=>{colors();update()};note.oninput=color.onchange=update;update();
-  dialog.append(sheet,status,make("small","学校审核以实际用途为准。请自行选择真实文件，确认缩放、填充率和数量。起造不会下单。"));
+  dialog.append(sheet,issue,status,make("small","学校审核以实际用途为准。请自行选择真实文件，确认缩放、填充率和数量。起造不会下单。"));
   const actions=make("div","","team-actions");
   if(!isSample){
-    actions.append(smartButton("导出填表文件",()=>{
-      if(material.name!=="PLA"||(team?teamPlan:current)!==plan||list.some(x=>x.unit!=="mm")||new Set(list.map(x=>x.name)).size!==list.length)return fail("请重新计算，并选择 PLA、毫米单位和互不重名的文件。");
-      download(JSON.stringify(data()),"application/json","起造-校内申请.json")
-    }));
-    dialog.append(make("p","已安装助手？保持此窗口打开，点击浏览器的起造扩展暂存草稿，再去学校页面选同名文件并点扩展填表。","micro"));
-    actions.append(uploadLink("去学校选文件 ↗"));
+    dialog.append(helperTip);
+    actions.append(save,uploadLink("去学校选文件 ↗"));
   }
   actions.append(smartButton("复制清单",async()=>{try{await navigator.clipboard.writeText(sheet.textContent);tip.textContent="已复制"}catch{tip.textContent="请选中清单文字复制"}}));
   dialog.append(actions, Object.assign(make("a","下载可选 Edge 填表助手（含使用说明）"),{href:"/helper.zip",download:"起造填表助手.zip"}));

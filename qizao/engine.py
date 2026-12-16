@@ -3,6 +3,7 @@
 from collections import Counter, OrderedDict
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from fractions import Fraction
 from hashlib import sha256
 from itertools import product
 from pathlib import Path
@@ -123,6 +124,11 @@ def ascii_stl_facets(data):
     return faces
 
 
+class NormalizedMesh(list):
+    """Keep the original binary STL precision after removing its offset."""
+    resolution = 0.0
+
+
 def inspect_stl(data, unit="mm"):
     if not isinstance(unit, str) or unit not in STL_UNITS:
         raise ValueError("请选择 STL 导出单位：毫米、厘米或英寸。")
@@ -130,7 +136,8 @@ def inspect_stl(data, unit="mm"):
     if not 0 < len(data) <= MAX_BYTES:
         raise ValueError("STL 文件应小于 2 MiB。")
     count = int.from_bytes(data[80:84], "little")
-    if len(data) >= 84 and len(data) == 84 + 50 * count:
+    binary = len(data) >= 84 and len(data) == 84 + 50 * count
+    if binary:
         if not 1 <= count <= MAX_FACES:
             raise ValueError("STL 三角形数量须在 1—20,000 之间。")
         facets = [tuple(record[i:i+3] for i in (3, 6, 9))
@@ -165,7 +172,12 @@ def inspect_stl(data, unit="mm"):
     size = tuple(b-a for a,b in zip(lo,hi))
     if min(size) < 0.2:
         raise ValueError("至少一个外形尺寸不足 0.2 mm。请核对 STL 导出单位。")
-    normalized = [tuple(tuple(v-lo[i] for i,v in enumerate(point)) for point in face) for face in facets]
+    normalized = NormalizedMesh(tuple(tuple(v-lo[i] for i,v in enumerate(point)) for point in face)
+                                for face in facets)
+    if binary:
+        # Normalization subtracts two rounded float32 values per coordinate.
+        extent = max(map(abs, lo+hi))/scale
+        normalized.resolution = math.ldexp(scale, math.frexp(extent)[1]-24)
     return normalized, size
 
 
@@ -189,7 +201,7 @@ def placement(size, resource):
     """Keep the original axis-aligned choice whenever it fits."""
     if size[2] > resource.bed[2]:
         return 0,0
-    for angles in ((0,90),(45,30,60,15,75)):
+    for angles in ((0,90),(45,30,60,15,75),range(1,90)):
         options = [(a,math.prod(grid(footprint(size,a),resource.bed))) for a in angles]
         angle,capacity = max(options,key=lambda pair:pair[1])
         if capacity:
@@ -208,10 +220,15 @@ def mesh_signature(faces):
     return digest.hexdigest()
 
 
-def same_mesh(first, second, tolerance=0.00005):
+def same_mesh(first, second, tolerance=None):
     """Match normalized vertices, then check every triangle including multiplicity."""
     if len(first)!=len(second):
         return False
+    if tolerance is None:
+        resolution = sum(getattr(mesh,"resolution",0) for mesh in (first,second))
+        tolerance = max(0.00005,min(0.00025,math.sqrt(3)*resolution))
+    if all(math.dist(p,q)<=tolerance for a,b in zip(first,second) for p,q in zip(a,b)):
+        return True
     # A float32 translation can move a vertex across a rounding boundary.
     # Search adjacent cells, checking actual distances rather than cell equality.
     def cell(p):
@@ -493,6 +510,12 @@ def alternatives(routes, budget, minutes, milestone):
                   key=lambda r:(r["extra_minutes"],r["extra_budget"],r["extra_first_minutes"]))
 
 
+def print_cost(seconds, hourly, weights):
+    """Round once per device job, to the nearest cent with ties to even."""
+    grams = sum(Fraction(str(weight)) for weight in weights)
+    return round(Fraction(seconds*hourly,36) + grams*Fraction(str(MATERIAL_PRICE))*100)/100
+
+
 def make_track(resource, angle, plate_sizes, measurements, delay, earliest_ready, hold=0):
     queue = [max(q,earliest_ready)+delay for q in resource.queue]
     offset = resource.setup
@@ -513,7 +536,8 @@ def make_track(resource, angle, plate_sizes, measurements, delay, earliest_ready
     count = Counter(plate_sizes)
     return {"id":resource.id,"name":resource.name,"angle":angle,"plates":len(batches),
             "quantity":sum(plate_sizes),"per_plate":max(plate_sizes),"bed":resource.bed,
-            "machine_seconds":seconds,"grams":round(grams,2),"cost":round(seconds/3600*resource.hourly+grams*MATERIAL_PRICE,2),
+            "machine_seconds":seconds,"grams":round(grams,2),
+            "cost":print_cost(seconds,resource.hourly,(measurements[n]["grams"] for n in plate_sizes)),
             "setup_minutes":offset-5,"queue":queue,"hourly":resource.hourly,"speed_mm_s":resource.speed,
             "lower_minutes":batches[-1]["earliest_end"],"upper_minutes":batches[-1]["latest_end"],
             "measurements":[{"pieces":n,"repeats":repeats,**measurements[n]} for n,repeats in count.items()],
@@ -530,7 +554,7 @@ def milestone_time(tracks, pieces, end):
     raise RuntimeError("首批计划的件数不足。")
 
 
-def make_route(tracks, budget, minutes, milestone, spent):
+def make_route(tracks, budget, minutes, milestone, spent, flexible=False):
     earliest = max(t["lower_minutes"] for t in tracks)
     latest = max(t["upper_minutes"] for t in tracks)
     remaining_cost = round(sum(t["cost"] for t in tracks),2)
@@ -554,11 +578,10 @@ def make_route(tracks, budget, minutes, milestone, spent):
         route_id = "parallel-"+"-".join(str(t["quantity"]) for t in tracks)
         display = "双机分单 · "+" + ".join(f"{t['quantity']} 件" for t in tracks)
         old_fields = {}
-    # A base route name is kept for old API callers. A smaller first plate is
-    # distinguished by its exact sequence in the record and route identifier.
+    # Keep the original route ID format for clients comparing plate sequences.
     if any(t["first_plate_variant"] for t in tracks):
         route_id += "-early-"+"_".join("-".join(str(b["pieces"]) for b in t["batches"]) for t in tracks)
-        display += " · 提前开小盘"
+        display += " · 灵活分盘" if flexible else " · 提前开小盘"
     return {**old_fields,"id":route_id,"name":display,"tracks":tracks,
             "warnings":list(dict.fromkeys(t["name"]+" · "+w for t in tracks
                 for m in t["measurements"] for w in m.get("warnings",[]))),
@@ -591,8 +614,10 @@ def delay_margins(route, deadline, milestone):
     return margins
 
 
-def sequence_routes(track_options, budget, minutes, milestone, spent):
-    candidates = [make_route(tracks,budget,minutes,milestone,spent) for tracks in product(*track_options)]
+def sequence_routes(track_options, budget, minutes, milestone, spent, flexible=False):
+    candidates = [make_route(tracks,budget,minutes,milestone,spent,flexible) for tracks in product(*track_options)]
+    if flexible:
+        return candidates
     if not milestone:
         return candidates[:1]
     standard = [route for route in candidates if "-early-" not in route["id"]]
@@ -600,6 +625,69 @@ def sequence_routes(track_options, budget, minutes, milestone, spent):
     if normal:
         candidates = [normal]+[r for r in candidates if "-early-" in r["id"]]
     return frontier(candidates,("cost","upper_minutes","first_upper","lower_minutes","first_lower"))
+
+
+def plate_sequences(count, measured):
+    """All ordered partitions of a small batch using measured plate sizes."""
+    if not count:
+        yield ()
+    for size in measured:
+        if size<=count:
+            for tail in plate_sequences(count-size,measured):
+                yield (size,*tail)
+
+
+def assignment_routes(devices, quantity, hold, delays, ready, parallel, budget, minutes, milestone, spent, flexible=False):
+    # Precompute each assignment on measured plate sizes. Alternate full/tail ordering
+    # covers either side of the first-delivery choice without changing total workload.
+    assignments = {}
+    for key,(resource,angle,maximum,measures) in devices.items():
+        by_quantity = {}
+        for count in range(1,quantity+1):
+            if (hold or not parallel) and count != quantity:
+                continue
+            full,tail = divmod(count,maximum)
+            sizes = [maximum]*full+([tail] if tail else [])
+            orders = {tuple(sizes):False}
+            if flexible:
+                orders = {seq:True for seq in plate_sequences(count,measures) if not hold or seq[0]==1}
+            elif hold:
+                later, tail = divmod(count-1,maximum)
+                orders = {(1,*([maximum]*later),*([tail] if tail else [])):False}
+            elif milestone:
+                if full and tail:
+                    orders[(tail,*([maximum]*full))] = False
+                for early in range(1,min(count,maximum)):
+                    later_full,later_tail = divmod(count-early,maximum)
+                    order = (early,*([maximum]*later_full),*([later_tail] if later_tail else []))
+                    orders.setdefault(order,True)
+            tracks = []
+            for order,variant in orders.items():
+                if all(n in measures for n in order):
+                    args = (measures,delays.get(key,0),ready.get(key,0))
+                    track = make_track(resource,angle,order,*args,hold=hold)
+                    if hold and all(n in measures for n in sizes):
+                        bulk = make_track(resource,angle,sizes,*args)
+                        track["fit_comparison"] = {
+                            "bulk_first":sizes[0], "bulk_minutes":bulk["upper_minutes"],
+                            "bulk_cost":bulk["cost"], "held_back":sizes[0]-1,
+                            "extra_minutes":track["upper_minutes"]-bulk["upper_minutes"],
+                            "extra_cost":round(track["cost"]-bulk["cost"],2)}
+                    track["first_plate_variant"] = variant
+                    tracks.append(track)
+            if tracks:
+                by_quantity[count] = tracks
+        assignments[key] = by_quantity
+    singles = [route for choices in assignments.values() if quantity in choices
+               for route in sequence_routes([choices[quantity]],budget,minutes,milestone,spent,flexible)]
+    splits = []
+    if parallel and set(assignments)=={"small","large"}:
+        for count in range(1,quantity):
+            a = assignments["small"].get(count)
+            b = assignments["large"].get(quantity-count)
+            if a and b:
+                splits.extend(sequence_routes([a,b],budget,minutes,milestone,spent,flexible))
+    return singles,splits
 
 
 def plan(payload, data, previous_faces=None):
@@ -643,32 +731,16 @@ def plan(payload, data, previous_faces=None):
     measured_count = reused_count = 0
     with tempfile.TemporaryDirectory(prefix="qizao-") as temp:
         scratch = Path(temp)
-        for resource in resources if quantity else ():
-            if resource.id in unavailable:
-                failures.append({"resource":resource.id,"name":resource.name,"reason":"本次任务中停用"})
-                continue
-            angle,capacity = placement(size,resource)
-            trace.append({"tool":"check_resource","detail":
-                          f"{resource.name} · 旋转 {angle}° 可摆 {capacity} 件" if capacity else
-                          f"{resource.name} · 已检查水平、垂直及对角摆放，均超出构建空间"})
-            if not capacity:
-                failures.append({"resource":resource.id,"name":resource.name,"reason":"模型超出预留边距后的构建空间"})
-                continue
-            per_plate = min(capacity,quantity,max(1,MAX_FACES//len(faces)))
-            full, remainder = divmod(quantity,per_plate)
-            required_sizes = dict.fromkeys([per_plate]+([remainder] if remainder else []))
-            if hold:
-                required_sizes[1] = None
-                if (quantity-1)%per_plate:
-                    required_sizes[(quantity-1)%per_plate] = None
-            elif parallel or milestone:
-                required_sizes.update(dict.fromkeys(range(1,per_plate+1)))
-            measures = {}
+        attempted = set()
+
+        def measure_sizes(resource, angle, measures, required_sizes):
+            nonlocal incomplete, measured_count, reused_count
             for count in required_sizes:
                 remaining = 55-(time.monotonic()-search_started)
                 if remaining<=0:
                     incomplete = True
                     break
+                attempted.add((resource.id,count))
                 try:
                     measured, reused = measure_plate(exe,scratch,plate(faces,size,resource,angle,count),resource,
                                                      identity,timeout=min(22,remaining),support=support)
@@ -682,55 +754,46 @@ def plan(payload, data, previous_faces=None):
                 operation = "复用已测" if reused else "实际切片"
                 trace.append({"tool":"reuse_slice" if reused else "prusa_slice","detail":
                               f"{operation} · {resource.name} · {count} 件样盘 · {measured['seconds']} 秒 · {measured['grams']} g"})
-            if measures:
-                devices[resource.id] = (resource,angle,per_plate,measures)
-    # Precompute each assignment on measured plate sizes. Alternate full/tail ordering
-    # covers either side of the first-delivery choice without changing total workload.
-    assignments = {}
-    for key,(resource,angle,maximum,measures) in devices.items():
-        by_quantity = {}
-        for count in range(1,quantity+1):
-            if hold and count != quantity:
+
+        for resource in resources if quantity else ():
+            if resource.id in unavailable:
+                failures.append({"resource":resource.id,"name":resource.name,"reason":"本次任务中停用"})
                 continue
-            full,tail = divmod(count,maximum)
-            sizes = [maximum]*full+([tail] if tail else [])
-            orders = {tuple(sizes):False}
+            angle,capacity = placement(size,resource)
+            trace.append({"tool":"check_resource","detail":
+                          f"{resource.name} · 旋转 {angle}° 可摆 {capacity} 件" if capacity else
+                          f"{resource.name} · 已检查水平、垂直及对角摆放，均超出构建空间"})
+            if not capacity:
+                failures.append({"resource":resource.id,"name":resource.name,"reason":"模型超出预留边距后的构建空间"})
+                continue
+            per_plate = min(capacity,quantity,max(1,MAX_FACES//len(faces)))
+            remainder = quantity%per_plate
+            required_sizes = dict.fromkeys([per_plate]+([remainder] if remainder else []))
             if hold:
-                later, tail = divmod(count-1,maximum)
-                orders = {(1,*([maximum]*later),*([tail] if tail else [])):False}
-            elif milestone:
-                if full and tail:
-                    orders[(tail,*([maximum]*full))] = False
-                for early in range(1,min(count,maximum)):
-                    later_full,later_tail = divmod(count-early,maximum)
-                    order = (early,*([maximum]*later_full),*([later_tail] if later_tail else []))
-                    orders.setdefault(order,True)
-            tracks = []
-            for order,variant in orders.items():
-                if all(n in measures for n in order):
-                    args = (measures,delays.get(key,0),ready.get(key,0))
-                    track = make_track(resource,angle,order,*args,hold=hold)
-                    if hold and all(n in measures for n in sizes):
-                        bulk = make_track(resource,angle,sizes,*args)
-                        track["fit_comparison"] = {
-                            "bulk_first":sizes[0], "bulk_minutes":bulk["upper_minutes"],
-                            "bulk_cost":bulk["cost"], "held_back":sizes[0]-1,
-                            "extra_minutes":track["upper_minutes"]-bulk["upper_minutes"],
-                            "extra_cost":round(track["cost"]-bulk["cost"],2)}
-                    track["first_plate_variant"] = variant
-                    tracks.append(track)
-            if tracks:
-                by_quantity[count] = tracks
-        assignments[key] = by_quantity
-    singles = [route for choices in assignments.values() if quantity in choices
-               for route in sequence_routes([choices[quantity]],budget,minutes,milestone,spent)]
-    splits = []
-    if parallel and set(assignments)=={"small","large"}:
-        for count in range(1,quantity):
-            a = assignments["small"].get(count)
-            b = assignments["large"].get(quantity-count)
-            if a and b:
-                splits.extend(sequence_routes([a,b],budget,minutes,milestone,spent))
+                required_sizes[1] = None
+                if (quantity-1)%per_plate:
+                    required_sizes[(quantity-1)%per_plate] = None
+            elif parallel or milestone:
+                required_sizes.update(dict.fromkeys(range(1,per_plate+1)))
+            measures = {}
+            measure_sizes(resource,angle,measures,required_sizes)
+            devices[resource.id] = (resource,angle,per_plate,measures)
+        args = (devices,quantity,hold,delays,ready,parallel,budget,minutes,milestone,spent)
+        singles,splits = assignment_routes(*args)
+        # Only pay for missing plate sizes if the standard search had no safe choice.
+        if devices and 2<=quantity<=6 and not any(r["outcome"]=="fits" for r in singles+splits):
+            for resource,angle,maximum,measures in devices.values():
+                missing = [n for n in range(1,maximum+1) if (resource.id,n) not in attempted]
+                measure_sizes(resource,angle,measures,missing)
+            extra_singles,extra_splits = assignment_routes(*args,flexible=True)
+            extra = extra_singles+extra_splits
+            winner = min((r for r in extra if r["outcome"]=="fits"),
+                         key=lambda r:(r["cost"],r["upper_minutes"],r["id"]),default=None)
+            if winner:
+                (singles if len(winner["tracks"])==1 else splits).append(winner)
+            trace.append({"tool":"check_partitions","detail":
+                          f"常规方案未满足条件，按已测盘型复查 {len(extra)} 种分盘顺序。"+
+                          ("已补充符合预算和交期的方案。" if winner else "未找到同时符合预算和交期的方案。")})
     routes = singles+splits
     fits = [r for r in routes if r["outcome"]=="fits"]
     chosen = min(fits,key=lambda r:(r["cost"],r["upper_minutes"],r["id"]),default=None)

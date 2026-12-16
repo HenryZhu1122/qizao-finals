@@ -28,7 +28,14 @@ const path=require("node:path");
   }
   try{
     await p.goto(process.argv[2]||"http://127.0.0.1:8796/");
+    // The home preview also calls /api/team. Wait for it before observing the full plan.
+    await p.waitForFunction(()=>!document.querySelector("#glance").hasAttribute("aria-busy"));
     const start=await act("team-demo","team");
+    await p.waitForFunction(()=>teamPlan&&!working&&!document.querySelector("#team").classList.contains("loading-demo"));
+    await p.waitForFunction(()=>{
+      const rect=document.querySelector("#team-text").getBoundingClientRect();
+      return document.querySelector("#chat-jump").hidden===(rect.height>0&&rect.bottom>0&&rect.top<innerHeight);
+    });
     if (await el("chat-jump").isVisible()) await el("chat-jump").click();
     await el("team-text").waitFor();
     const why=await say("为什么要先打定位框和垫块？和清单顺序相比具体能省多少时间？");
@@ -59,6 +66,8 @@ const path=require("node:path");
     await el("team-new-count").fill("1");
     await el("team-new-budget").fill("56");
     await el("team-new-minutes").fill("190");
+    assert.equal(await el("team-new-confirm").isChecked(),false);
+    await el("team-new-confirm").check();
     const trial=await act("team-new-preview","team");
     await el("team-draft").getByText(/9 → 11 mm/).waitFor();
     assert.equal(await el("team-qty-2").inputValue(),"2");

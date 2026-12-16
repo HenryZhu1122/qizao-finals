@@ -45,4 +45,15 @@ assert.match(split,/核对1 号件取件/);
 assert.match(split,/核对全量取件/);
 assert.deepEqual(exported(true).match(/DTSTART:\d+T\d+Z/g),["DTSTART:20261120T031000Z"]);
 assert.deepEqual(exported(false,85,240).match(/DTSTART:\d+T\d+Z/g),["DTSTART:20261120T050000Z","DTSTART:20261120T060000Z"]);
-console.log("Calendar checks passed: early pickup, one trip and lunch closure.");
+const partial=fields([{qty:2,done:true,name:"框"},{qty:3,done:false,name:"轮"}],{
+  minutes:120,one_trip:true,pickup:10,best:{full:100,batches:[{part:2,end:90}]},
+  tasks:[{name:"装框",parts:[1],minutes:60}]
+});
+assert.equal(partial.accepted,2);
+assert.deepEqual(JSON.parse(JSON.stringify(partial.part_status)),[{qty:2,done:true},{qty:3,done:false}]);
+assert.deepEqual(Object.keys(partial.arrivals),["2"]);
+const site=JSON.parse(execFileSync("python",["-B","-X","utf8","-c",campus],
+  {cwd:root,input:JSON.stringify(partial),encoding:"utf8"})).sites[0];
+assert.equal(site.impact.steps[0].start,0);
+assert.equal(site.impact.finish_at,site.impact.full_at);
+console.log("Calendar checks passed: early pickup, one trip, lunch closure and parts in hand.");

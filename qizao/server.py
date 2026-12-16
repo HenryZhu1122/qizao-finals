@@ -117,6 +117,20 @@ def parse_brief(brief):
     return checked
 
 
+_DURATION = (r"(?:(?P<hours>\d+)\s*小时(?:\s*(?P<extra>\d+)\s*分(?:钟)?|\s*(?P<half>半))?"
+             r"|(?P<minutes>\d+)\s*分(?:钟)?)")
+_DEADLINE = re.compile(r"(首批|全量)(?:交付|截止|期限)*\s*(?:还剩|还有|剩余)\s*" + _DURATION)
+_WAIT = re.compile(r"(?<![A-Za-z0-9])([AB])\s*(?:还要等|还需要等|还需等|至少再等|至少等|要再等)\s*"
+                   + _DURATION, re.I)
+
+
+def duration_minutes(match):
+    """Keep the minute component when an explicit hour and minute pair is supplied."""
+    if match["minutes"] is not None:
+        return int(match["minutes"])
+    return 60*int(match["hours"]) + (30 if match["half"] else int(match["extra"] or 0))
+
+
 def draft_recovery(question):
     fields = model_json(
         '用户正在报告同一批加工件的进展。只输出 JSON 对象，提取明确的累计数值。'
@@ -154,22 +168,20 @@ def draft_recovery(question):
     for clause in clauses:
         count = re.search(r"(?:已验收|已经验收|验收通过)\s*(\d+)\s*件",clause)
         cost = re.search(r"(?:已花费?|花了|已支出|已发生费用)\s*[¥￥]?\s*(\d+(?:\.\d+)?)\s*元",clause)
-        due = re.search(r"(首批|全量)(?:交付|截止|期限)*\s*(?:还剩|还有|剩余)\s*(\d+)\s*(分钟|分|小时)",clause)
         if count:
             facts["accepted"] = int(count[1])
         if cost:
             facts["spent"] = float(cost[1])
-        if due:
+        for due in _DEADLINE.finditer(clause):
             key = "first_minutes" if due[1]=="首批" else "minutes"
-            facts[key] = int(due[2])*(60 if due[3]=="小时" else 1)
+            facts[key] = duration_minutes(due)
         device = re.search(r"(?<![A-Za-z0-9])([AB])\s*(?:已(?:经)?|当前|现在)?\s*(停机|停用|离线|恢复(?:接单|可用|运行)?)",clause,re.I)
-        wait = re.search(r"(?<![A-Za-z0-9])([AB])\s*(?:还要等|还需要等|还需等|至少再等|至少等|要再等)\s*(\d+)\s*(分钟|分|小时)",clause,re.I)
         if device:
             key = "small" if device[1].upper()=="A" else "large"
             checked[key+"_offline"] = not device[2].startswith("恢复")
-        if wait:
+        for wait in _WAIT.finditer(clause):
             key = "small_ready" if wait[1].upper()=="A" else "large_ready"
-            facts[key] = int(wait[2])*(60 if wait[3]=="小时" else 1)
+            facts[key] = duration_minutes(wait)
     for key,(lower,upper) in rules.items():
         value = facts.get(key)
         if value is None and key in cues and any(re.search(cues[key],clause) for clause in clauses):
@@ -368,7 +380,8 @@ class Handler(BaseHTTPRequestHandler):
                             decision["answer"]=pickup_reply(campus_plan(school))
                         except (RuntimeError,ValueError):
                             decision["answer"]="暂时无法核对校园取件安排，请刷新学校数据并检查颜色、校历与时限。"
-                self.send_json({**decision,"model":os.environ["QIZAO_MODEL_NAME"]})
+                # Clarification and cancellation can be resolved locally without an API.
+                self.send_json({**decision,"model":os.environ.get("QIZAO_MODEL_NAME") or "本地规则"})
                 return
             if self.path == "/api/brief":
                 fields = parse_brief(payload.get("brief"))

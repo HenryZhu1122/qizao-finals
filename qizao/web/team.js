@@ -21,7 +21,8 @@ function teamSchoolFields(items=parts,plan=teamPlan){
   if(plan?.tasks?.length){
     const arrivals=Object.fromEntries(plan.best.batches.map(b=>[b.part,plan.one_trip?plan.best.full-plan.pickup:b.end]));
     return {quantity,accepted,minutes:plan.minutes,ready_after:{"全量":Math.max(0,plan.best.full-plan.pickup)},
-      tasks:plan.tasks,arrivals,assembly:{deadline:plan.minutes,work:0,requires_kit:false}};
+      tasks:plan.tasks,arrivals,part_status:items.map(({qty,done})=>({qty,done})),
+      assembly:{deadline:plan.minutes,work:0,requires_kit:false}};
   }
   const count=sum(items.filter(p=>p.needed&&!p.done));
   const needed=count && plan?.one_trip?quantity-accepted:count;
@@ -83,6 +84,7 @@ function invalidate(){
   for(const letter of ["a","b"]) teamField("wait_"+letter).disabled=teamField("off_"+letter).checked;
 }
 
+const filePartName=file=>file.name.slice(0,-4).slice(0,80)||"零件";
 function rows(){
   const list=teamField("list");
   list.replaceChildren();
@@ -101,6 +103,7 @@ function rows(){
         c.maxLength=80;c.required=true;c.value=part[key];label.append(c);
       }
       c.addEventListener("input",()=>{
+        if(key==="name")part.autoName=false;
         part[key]=type==="checkbox"?c.checked:type==="number"?c.valueAsNumber:c.value;
       });
       if(part.done&&part.received&&["qty","unit","done"].includes(key)){
@@ -213,6 +216,10 @@ function showTeam(plan){
   more.append(make("summary","查看每台机器的打印顺序和方案对比"),clockLine,make("p",summary.join(" ")));
   out.append(more);
   const routeLines=[];
+  function fileLabel(batch){
+    const {name,file,qty,unit}=parts[batch.part-1];
+    return name+" × "+qty+"（"+file.name+"，"+unit+"，SHA-256 "+batch.measurement.sha256.slice(0,12)+"）";
+  }
   const table=make("table","","team-table");
   const header=table.createTHead().insertRow();
   for(const t of ["计划","开工","取齐","完成","估算费用"]) header.append(make("th",t));
@@ -240,7 +247,7 @@ function showTeam(plan){
     if(!batch.length) continue;
     timeline("样机 "+labelOf(id),batch);
     for(const b of batch){
-      const line="样机 "+labelOf(id)+" · "+b.part+" 号 "+name(b.part)+" × "+parts[b.part-1].qty+
+      const line="样机 "+labelOf(id)+" · "+b.part+" 号 "+fileLabel(b)+
         "　"+b.loads.length+" 盘，旋转 "+b.measurement.angle+"°，预计第 "+b.earliest+"–"+b.end+" 分钟打完，¥"+decimal(b.cost);
       routeLines.push(line);ol.append(make("li",line));
     }
@@ -270,7 +277,7 @@ function showTeam(plan){
   details.append(make("small","预算内先减少超时，再按所选目标排序。清单顺序允许分机但各机保持原顺序。最快取齐仅优化最后一件到手时间。"));
   out.append(details);
   const actions=make("div","","team-actions"), save=make("button","下载队友分工单","primary"),audit=make("button","导出比较记录","secondary");
-  const list=parts.map(({file,...row})=>row);
+  const list=parts.map(({file,autoName,...row})=>({...row,filename:file.name}));
   save.onclick=()=>download(["起造 · 队伍加工清单",plan.generated_at,plan.source,"切片工艺  "+supportMode(plan.support),...plan.stats.warnings,
     ...summary,sites.innerText,"意向取件点："+($("campus-site").value||"待确认"),
     ...routeLines,"开工上界 "+best.kit+" 分钟，取齐上界 "+best.full+" 分钟，预计完成 "+best.finish+" 分钟，合计 ¥"+decimal(best.cost),
@@ -299,7 +306,7 @@ function showTeam(plan){
     const list=[demoTeam?"交龙案例 · 模拟计划":"起造 · 打印计划"];
     for(const k of Object.keys(plan.waits)){
       const batches=best.batches.filter(b=>b.device===k);
-      if(batches.length)list.push("样机 "+labelOf(k)+"　"+batches.map(b=>name(b.part)+" × "+parts[b.part-1].qty).join(" → "));
+      if(batches.length)list.push("样机 "+labelOf(k)+"　"+batches.map(fileLabel).join(" → "));
     }
     list.push(whyThisPlan(plan,parts),trialSummary(plan),sites.innerText);
     const text=list.join("\n");
@@ -368,7 +375,9 @@ async function demoParts(){
   if(!exampleFiles)exampleFiles=Promise.all(["sample","frame-opening-9mm","spacer"].map(async key=>{
     const resp=await fetch("/"+key+".stl");
     if(!resp.ok) throw Error("示例文件加载失败，请重试。");
-    return new File([await resp.blob()],key+".stl");
+    const file=new File([await resp.blob()],key+".stl");
+    sampleFiles.add(file);
+    return file;
   })).catch(e=>{exampleFiles=null;throw e});
   return (await exampleFiles).map((file,i)=>({file,name:["展示支架","定位框","垫块"][i],unit:"mm",qty:2,done:false,needed:i>0}));
 }
@@ -417,7 +426,7 @@ teamField("files").onchange=event=>{
   clearTeamChat();
   demoTeam=false;
   teamPlan=null;
-  for(const file of files) parts.push({file,name:file.name.slice(0,-4).slice(0,80)||"零件",unit:"mm",qty:1,done:false,needed:parts.length===0});
+  for(const file of files) parts.push({file,name:filePartName(file),autoName:true,unit:"mm",qty:1,done:false,needed:parts.length===0});
   rows();invalidate();lock(false);
 };
 teamField("back").onclick=()=>{teamMode(false);$("single").scrollIntoView({block:"start"})};
@@ -529,7 +538,7 @@ function differences(trial){
     if(a.done!==p.done)diff.push(p.name+(p.done?" 已拿齐":" 重新排程"));
     if(a.needed!==p.needed)diff.push(p.name+(p.needed?" 改为必需":" 可延后"));
     if(a.qty!==p.qty)diff.push(p.name+" "+a.qty+" → "+p.qty+" 件");
-    if(p.file!==a.file)diff.push(p.name+" 换为 "+p.file.name+"（"+p.unit+"）");
+    if(p.file!==a.file)diff.push(a.name+" 换为 "+p.file.name+"（"+p.unit+"）");
   });
   return diff;
 }
@@ -598,6 +607,7 @@ function renderTrial(){
         teamChat.record("已确认恢复",event.note);
       }
       parts=preview.list;
+      if(parts.some(p=>!sampleFiles.has(p.file)))demoTeam=false;
       for(const [key,value] of Object.entries(preview.opts)){
         if(key==="tasks"){activeSteps=value;continue}
         if(key==="records"){recordsBySupport[preview.opts.support]=value;continue}
@@ -670,7 +680,7 @@ function targetChanged(){
   teamField("new-budget").value=opts.budget;
   teamField("new-minutes").value=opts.minutes;
   teamField("new-file").value="";
-  teamField("new-example").hidden=p.file.name!=="frame-opening-9mm.stl";
+  teamField("new-example").hidden=!sampleFiles.has(p.file)||p.file.name!=="frame-opening-9mm.stl";
   teamField("new-confirm").checked=false;
 }
 function replacement(index){
@@ -707,6 +717,7 @@ teamField("new-preview").onclick=async()=>{
       "中心开口采样 "+after.previous_opening.min_mm+" → "+after.opening.min_mm+" mm，实际配合需试装。":
       "没有可直接比较的中心开口，请另行核对配合尺寸。";
     trial.note=p.name+" · "+openings;
+    if(p.autoName)p.name=filePartName(file);
     Object.assign(p,{file,qty,unit,done:false});
     trial.opts.budget=teamField("new-budget").valueAsNumber;
     trial.opts.minutes=teamField("new-minutes").valueAsNumber;

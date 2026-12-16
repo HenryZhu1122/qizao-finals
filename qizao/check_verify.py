@@ -4,7 +4,7 @@ from random import Random
 from unittest.mock import patch
 
 from . import team
-from .engine import MATERIAL_PRICE, load_resources
+from .engine import RESOURCES, load_resources, print_cost
 from .verify import verify
 
 
@@ -17,13 +17,33 @@ def fake_measure(items, devices, support):
             units={k:dict(seconds=(n*71+83+(21 if d.id=="large" else 0))*k,
                           grams=3.17*k) for k in loads}
             seconds=sum(units[k]["seconds"] for k in loads)
-            grams=sum(units[k]["grams"] for k in loads)
             options[n,d.id]=dict(seconds=seconds,slices=units,loads=loads,
-                                 cost=round(seconds*d.hourly/3600+grams*MATERIAL_PRICE,2))
+                                 cost=print_cost(seconds,d.hourly,(units[k]["grams"] for k in loads)))
     return options,{"warnings":[],"fresh":0,"cached":0}
 
 
+def check_budget_adoption():
+    # Single-plate measurements for a jaw and a gauge, with the demo device profiles.
+    choices={}
+    for part,device,seconds,grams,cost in (
+            (1,"small",3999,12.26,6.90),(1,"large",3451,12.33,11.09),
+            (2,"small",756,2.60,1.36),(2,"large",589,2.60,1.99)):
+        choices[part,device]=dict(loads=[1],seconds=seconds,cost=cost,
+                                  slices={1:dict(seconds=seconds,grams=grams)})
+    data=dict(items=[dict(qty=1,needed=True,done=False) for _ in range(2)],
+              budget=8,minutes=120,work=30,pickup=10,wait_a=0,wait_b=0)
+    with patch.object(team,"load_resources",return_value=(RESOURCES,"demo")), \
+         patch.object(team,"measure_parts",return_value=(choices,{"warnings":[]})):
+        original=team.schedule(data)
+        assert original["best"]["finish"]==137 and original["best"]["cost"]==8.26
+        idea=next(s for s in original["suggestions"] if "budget" in s["changes"])
+        adopted=team.schedule({**data,**idea["changes"]})["best"]
+        assert idea["changes"]=={"budget":9}
+        assert idea["finish"]==adopted["finish"]==119 and idea["cost"]==adopted["cost"]==8.89
+
+
 def main():
+    check_budget_adoption()
     rng=Random(1512)
     counts=0
     for i in range(200):
@@ -39,6 +59,9 @@ def main():
             payload["tasks"]=[dict(name="布线",minutes=35),dict(name="装框",minutes=5,parts=[1]),
                               dict(name="联调",minutes=21,parts=[n],after=[1,2])]
         result=team.schedule(payload)
+        for suggestion in result["suggestions"]:
+            applied=team.schedule({**payload,**suggestion["changes"]})["best"]
+            assert all(applied[field]==suggestion[field] for field in ("cost","finish","full") if field in suggestion)
         counts+=result["audit"]["candidates"]
     print("200 scheduling cases passed,",counts,"candidates")
     devices=load_resources()[0]
@@ -56,6 +79,8 @@ def main():
         lambda r:r["steps"][1].update(start=0),
         lambda r:r["steps"][1].update(after=[]),
         lambda r:r.update(full=0),
+        lambda r:r.update(kit_min=-1),
+        lambda r:r.update(full_min=-1),
         lambda r:r.update(finish=1),
         lambda r:r.update(cost=0),
         lambda r:r.update(affordable=False),

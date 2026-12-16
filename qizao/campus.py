@@ -91,32 +91,55 @@ def campus_snapshot():
 
 
 def weekly_schedule(hours, period):
-    conditional = re.search(r"寒假|暑假|寒暑假|学期|节假|春节",hours)
-    if conditional:
+    """Keep clock ranges attached to their own weekday block, or defer to the site."""
+    if re.search(r"寒假|暑假|寒暑假|学期|节假|春节",hours):
         label = {"term":"学期","break":"寒暑假"}.get(period)
         if not label:
             return None
-        line = next((line for line in hours.splitlines() if label in line and "周" in line),"")
-        hours = line[line.find("周"):] if line else ""
-    times = re.findall(r"(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})",hours)
-    weekly = re.match(r"^周([一二三四五六日])至周([一二三四五六日])(?=\s*\d)",hours)
-    if not weekly or not times:
+        selected = []
+        active = False
+        for line in hours.splitlines():
+            tags = set(re.findall(r"寒暑假|寒假|暑假|学期|节假|春节",line))
+            if tags:
+                active = label in tags
+                if active and len(tags)>1:
+                    return None
+                line = line[line.find("周"):] if "周" in line else ""
+            if active:
+                selected.append(line)
+        hours = "\n".join(selected)
+
+    hours = hours.strip()
+    blocks = list(re.finditer(r"周([一二三四五六日])(?:\s*至\s*周([一二三四五六日]))?\s*[:：]?",hours))
+    if not blocks or blocks[0].start():
         return None
     week = "一二三四五六日"
-    first,last = (week.index(day) for day in weekly.groups())
-    return first,last,[tuple(map(int,clock)) for clock in times]
+    schedule = [[] for _ in week]
+    clock = re.compile(r"(\d{1,2})[:：](\d{2})\s*[-–—]\s*(\d{1,2})[:：](\d{2})")
+    for i,block in enumerate(blocks):
+        first,last = week.index(block[1]),week.index(block[2] or block[1])
+        text = hours[block.end():blocks[i+1].start() if i+1<len(blocks) else None]
+        times = clock.findall(text)
+        if first>last or not times or clock.sub("",text).strip(" \r\n\t，,;；、。"):
+            return None
+        for values in times:
+            h1,m1,h2,m2 = map(int,values)
+            begin,end = 60*h1+m1,60*h2+m2
+            if m1>=60 or m2>=60 or not begin<end<=1440:
+                return None
+            for day in range(first,last+1):
+                schedule[day].append((begin,end))
+    return [sorted(times) for times in schedule]
 
 
 def opening_interval(schedule, start, required):
-    first,last,times = schedule
     day = start.replace(hour=0,minute=0,second=0,microsecond=0)
     for _ in range(8):
-        if first <= day.weekday() <= last:
-            for h1,m1,h2,m2 in times:
-                begin = max(start,day+timedelta(hours=h1,minutes=m1))
-                end = day+timedelta(hours=h2,minutes=m2)
-                if begin+required <= end:
-                    return begin,end
+        for opening,closing in schedule[day.weekday()]:
+            begin = max(start,day+timedelta(minutes=opening))
+            end = day+timedelta(minutes=closing)
+            if begin+required <= end:
+                return begin,end
         day += timedelta(days=1)
     return None
 
@@ -213,6 +236,34 @@ def step_pickups(timing, arrivals, slots, anchor):
     return trips
 
 
+def validate_arrivals(arrivals, parts, tasks, quantity, accepted, ready):
+    """Only a part already in hand may be absent from the completion times."""
+    remaining = quantity-accepted
+    if (not isinstance(arrivals,dict) or len(arrivals)>min(5,remaining)
+            or any(not isinstance(k,str) or len(k)!=1 or k not in "12345"
+                   or type(v) is not int or not 0<=v<=1000000 for k,v in arrivals.items())):
+        raise ValueError("请核对各件完工时间。")
+    if remaining and (not arrivals or max(arrivals.values())!=ready.get("全量")):
+        raise ValueError("待打零件的最晚完工时间须与全量完工时间一致。")
+
+    pending = set(map(int,arrivals))
+    referenced = {part for task in tasks for part in task["parts"]}
+    if parts is None:
+        # Older clients only supplied totals. Each gap in the 1-based part
+        # numbers needs at least one accepted piece to account for it.
+        if max(pending|referenced,default=0)-len(pending)>accepted:
+            raise ValueError("请核对已拿齐的零件和待打件的完工时间。")
+        return
+    if (not isinstance(parts,list) or not 1<=len(parts)<=5
+            or any(not isinstance(p,dict) or type(p.get("done")) is not bool
+                   or type(p.get("qty")) is not int or not 1<=p["qty"]<=16 for p in parts)
+            or sum(p["qty"] for p in parts)!=quantity
+            or sum(p["qty"] for p in parts if p["done"])!=accepted
+            or max(referenced,default=0)>len(parts)
+            or pending!={i for i,p in enumerate(parts,1) if not p["done"]}):
+        raise ValueError("装配零件编号、件数、已拿齐状态和完工时间不一致，请重新排程。")
+
+
 def pickup_reply(plan):
     """Ground timing claims in a fresh check, never in the model's arithmetic."""
     if not plan["remaining"]:
@@ -277,11 +328,12 @@ def campus_plan(payload, snapshot=None, now=None):
             or type(team.get("deadline")) is not int or not 1<=team["deadline"]<=10080):
         raise ValueError("请核对装配时间和交付期限。")
     from .team import steps,run_steps
-    tasks=steps(payload.get("tasks",[]),5)
+    tasks=steps(payload.get("tasks",[]),min(5,quantity))
     arrivals=payload.get("arrivals",{})
-    if tasks and (not team or not isinstance(arrivals,dict) or len(arrivals)>5 or
-            any(k not in "12345" or len(k)!=1 or type(v)!=int or not 0<=v<=1000000 for k,v in arrivals.items())):
-        raise ValueError("请核对各件完工时间。")
+    if tasks:
+        if not team:
+            raise ValueError("请核对装配时间和交付期限。")
+        validate_arrivals(arrivals,payload.get("part_status"),tasks,quantity,recovery["accepted"],ready)
     rows = []
     for site in snapshot["sites"]:
         name = site["name"]
@@ -303,7 +355,8 @@ def campus_plan(payload, snapshot=None, now=None):
                 actual[int(part)]=math.ceil((datetime.fromisoformat(when)-anchor).total_seconds()/60)+pickup_minutes
             if impact:
                 timing=run_steps(tasks,actual)
-                finish=max([x["end"] for x in timing]+list(actual.values()))
+                full=math.ceil((datetime.fromisoformat(impact["full_at"])-anchor).total_seconds()/60)
+                finish=max(full,max(x["end"] for x in timing))
                 impact.update(finish_at=(anchor+timedelta(minutes=finish)).isoformat(timespec="seconds"),
                               kit_at=(anchor+timedelta(minutes=min(x["start"] for x in timing))).isoformat(timespec="seconds"),
                               margin=team["deadline"]-finish,steps=timing)

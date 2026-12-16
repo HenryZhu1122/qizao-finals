@@ -2,6 +2,7 @@
 import base64
 from .verify import verify
 from datetime import datetime
+from fractions import Fraction
 from hashlib import sha256
 from itertools import permutations
 import json
@@ -11,7 +12,7 @@ from pathlib import Path
 import tempfile
 from time import monotonic
 
-from .engine import (MAX_BYTES, MAX_FACES, PROFILE, SHANGHAI, MATERIAL_PRICE,
+from .engine import (MAX_BYTES, MAX_FACES, PROFILE, SHANGHAI, print_cost,
                      placement, inspect_stl, load_resources, measure_plate,
                      plate, slicer_path, support_setting)
 
@@ -19,6 +20,12 @@ from .engine import (MAX_BYTES, MAX_FACES, PROFILE, SHANGHAI, MATERIAL_PRICE,
 def number(value, low, high, label):
     if type(value) is not int or not low <= value <= high:
         raise ValueError(f"{label}请填 {low}–{high} 的整数。")
+    return value
+
+
+def budget_amount(value):
+    if type(value) not in (float,int) or not 0<=value<=10000 or round(value,2)!=value:
+        raise ValueError("剩余预算请填 0–10000 元，最多两位小数。")
     return value
 
 
@@ -53,15 +60,30 @@ def part_index(value,names):
 
 
 def replacement_target(raw,text,names):
+    """Bind the action to the part in its clause, not other parts reporting progress."""
     value=raw.get("replace_part")
-    explicit=bool(re.search(r"装不上|试装失败|塞不进|尺寸不合|换新|换版|换成新版|上传新版",text))
-    if explicit and not re.search(r"不(?:想|要|用|需)换|别换|不换",text):
-        ids={int(n) for n in re.findall(r"(?<!\d)(\d+)\s*号",text)}
-        ids.update(i for i,name in enumerate(names,1) if name in text)
-        if len(ids)==1:
-            return part_index(ids.pop(),names)
-        if len(ids)>1:
-            return None
+    requested, denied = set(), set()
+    subject = set()
+    no_inference = False
+    for clause in re.split(r"[，,。；;！？!?\n]|但是|不过",text):
+        ids={int(n) for n in re.findall(r"(?<!\d)(\d+)\s*号",clause)}
+        ids.update(i for i,name in enumerate(names,1) if name in clause)
+        if ids:
+            subject=subject | ids if "都" in clause else ids
+        if re.search(r"(?:不(?:想|要|用|需要?|必|再|能|允许|可(?:以)?)?|无须|无需|别|没有|没|并非|不是)\s*"
+                     r"(?:换|上传新版|装不上|试装失败|塞不进|尺寸不合)",clause):
+            denied.update(subject)
+            if not subject:
+                # “先别换版，2 号装不上” describes a symptom without requesting a new file.
+                no_inference=True
+        elif re.search(r"换新|换版|换成新版|上传新版",clause) or (
+                not no_inference and re.search(r"装不上|试装失败|塞不进|尺寸不合",clause)):
+            requested.update(subject)
+    requested -= denied
+    if len(requested)==1:
+        return part_index(requested.pop(),names)
+    if requested or denied or no_inference:
+        return None
     if value is None or value is False or value=="":
         return None
     return part_index(value,names)
@@ -121,9 +143,12 @@ def explicit_updates(text,names):
                 re.sub(r"\s+","",clause))
             if trip:
                 fields["pickup"]=int(trip[1])
-            limit=re.fullmatch(r"\s*(?:把|将)?(预算|时限|期限)(?:加到|延长到|改成|调到|改为|调整为|设为)\s*([0-9]+)\s*(元|分钟)\s*",clause)
-            if limit and (limit[1]=="预算") == (limit[3]=="元"):
-                fields["budget" if limit[1]=="预算" else "minutes"]=int(limit[2])
+            limit=re.fullmatch(r"\s*(?:把|将)?(预算|时限|期限)(?:加到|延长到|改成|调到|改为|调整为|设为)\s*"
+                               r"(-?[0-9]+(?:\.[0-9]+)?)\s*(元|分钟)\s*",clause)
+            if limit and limit[1]=="预算" and limit[3]=="元":
+                fields["budget"]=limit[2]
+            elif limit and limit[1]!="预算" and limit[3]=="分钟" and limit[2].isdigit():
+                fields["minutes"]=int(limit[2])
             done=re.fullmatch(r"\s*(\d+)\s*号(?:零件)?\s*(.{0,80}?)(?:已经|已)?(?:全部|全都|都|全)?"
                               r"(?:拿齐|取齐|全部拿到|都拿到|全部取到|都取到)(?:了)?\s*",clause)
             if done and 1<=int(done[1])<=len(names) and done[2].strip() in ("", names[int(done[1])-1]):
@@ -135,8 +160,20 @@ def explicit_updates(text,names):
 
 
 def pickup_question(s):
-    return re.search(r"(?:能不能|可不可以|是否|能否|不是不|并非不|不一定|不确定)[^，。！？,]{0,6}(?:分批|分开|一次取齐|只能取一次)"
-                     r"|(?:(?:分批|分开)(?:去)?(?:取|拿)(?:件)?|一次取齐|只能取一次)[吗么]", s)
+    return re.search(r"(?:能不能|可不可以|是否|能否|不是不|并非不|不一定|不确定)[^，。！？,]{0,6}(?:分批|分开|一次性?取齐|只能取一次)"
+                     r"|(?:(?:分批|分开)(?:去)?(?:取|拿)(?:件)?|一次性?取齐|只能取一次)[吗么]", s)
+
+
+_SPLIT = r"(?:分批|分开|分两次|分多次)(?:去|来)?(?:拿|取)(?!出|下)(?:件|货)?"
+_ONLY = r"(?:只(?:允许|能|可|想)?|必须|要求)"
+_ONCE = rf"(?:{_ONLY}(?:(?:去|来|跑)(?:取件?|拿)?|取件?|拿)(?:一|1)(?:次|趟)|{_ONLY}?一次性?取齐)"
+_DENY = r"(?:不可以|不允许|不支持|不方便|不希望|不能|不可|不要|不想|不准|不得|禁止|无法|没法|别|不)"
+_ALLOW = r"(?:可以|允许|支持|能|可|希望|想|改成|改为)"
+# Match a negated instruction as one token before its positive suffix can match.
+_PICKUP = re.compile(
+    rf"(?P<multi>(?:{_DENY}|不是|并非|不用|不必|无需|不需要|不要求){_ONCE}"
+    rf"|{_ALLOW}{_SPLIT}|{_SPLIT}(?:也行|没问题|可以))"
+    rf"|(?P<once>{_DENY}{_SPLIT}|{_ONCE})")
 
 
 def pickup_rule(text):
@@ -144,12 +181,7 @@ def pickup_rule(text):
     s = re.sub(r"\s+", "", text)
     if explanation_only(s) or pickup_question(s) or "取消试算" in s:
         return None
-    split = r"(?:分批|分开|分两次|分多次)(?:去|来)?(?:拿|取)(?:件|货)?"
-    deny = r"(?:不可以|不允许|不支持|不方便|不希望|不能|不可|不要|不想|不准|不得|禁止|无法|没法|别|不)"
-    allow = r"(?:可以|允许|支持|能|可|希望|想|改成|改为)"
-    once = r"(?:(?:只(?:允许|能|可|想)?|必须|要求)(?:去|来|跑)?(?:取件?|拿)?(?:一|1)(?:次|趟)|一次(?:性)?取齐)"
-    pattern = rf"(?P<once>{deny}{split}|{once})|(?P<multi>{allow}{split}|{split}(?:也行|没问题|可以)|(?:不用|不必|不需要|不要求)一次取齐)"
-    hits = {bool(m["once"]) for m in re.finditer(pattern, s)}
+    hits = {bool(m["once"]) for m in _PICKUP.finditer(s)}
     if len(hits)>1:
         return "conflict"
     return next(iter(hits),None)
@@ -161,7 +193,9 @@ def pickup_note(text, note):
         raise ValueError("取件要求有冲突，请说明是一次取齐还是允许分批。")
     if rule is None:
         return note[:80]
-    extra="，".join(x for x in re.split(r"[，,。；;\n]",note) if x and not re.search(r"取|分批|分开|拿|一趟",x))
+    # A model may put orientation, supports and pickup in a single phrase.
+    remaining = re.sub(_SPLIT, "，", _PICKUP.sub("，", note))
+    extra="，".join(x.strip() for x in re.split(r"[，,、。；;\n]",remaining) if x.strip())
     return (("一次取齐" if rule else "可分批取件")+("，"+extra if extra else ""))[:80]
 
 
@@ -170,12 +204,18 @@ def support_request(text):
     if "支撑" not in text or explanation_only(text):
         return None
     s = re.sub(r"\s+", "", text)
-    if re.search(r"要不要|需不需要|是否|能否|可不可以|能不能|建议|支撑(?:吗|么)|保持原|不要改|别改|不用改|不关闭|别关闭|不关|不取消|不要关|别关|不想关",s):
+    if re.search(r"要不要|需不需要|是否|能否|可不可以|能不能|建议|支撑(?:吗|么)|保持原|不要改|别改|不用改",s):
         return None
-    commands = re.findall(r"(不要|不用|不需要|无需|别|不|取消|关闭|禁用|关掉|去掉|打开|启用|开启|加上|加|使用|开)(?:打开|启用|开启|加上|加|使用|开)?(?:自动)?支撑",s)
-    if not commands:
+    negative = r"(?:不能|不允许|不可以|不可|不准|不得|禁止|无法|没法|不要|不想|不用|不需要|无需|别|不)"
+    disable = r"(?:取消|关闭|禁用|关掉|去掉|关)"
+    enable = r"(?:打开|启用|开启|加上|加|使用|开)"
+    if re.search(rf"{negative}{disable}(?:自动)?支撑", s):
+        # A prohibition on disabling support isn't a request to change the current profile.
         return None
-    flags = {op in ("打开","启用","开启","加上","加","使用","开") for op in commands}
+    commands = re.finditer(rf"(?:{negative}{enable}?|{disable}|(?P<on>{enable}))(?:自动)?支撑",s)
+    flags = {bool(m["on"]) for m in commands}
+    if not flags:
+        return None
     if len(flags)>1 or re.search(r"(?:只给|仅给|只对|仅对|单独|[0-9]+号|只为|仅为)[^，,。；;]{0,16}支撑",s):
         return "clarify"
     return flags.pop()
@@ -190,6 +230,10 @@ def team_draft(body, ask):
             isinstance(s, str) and 1 <= len(s) <= 80 for s in names):
         raise ValueError("请先加入零件。")
     ctx = conversation(body)
+    # Discarding an unapplied trial explicitly keeps the confirmed list unchanged.
+    if re.search(r"(?:^|[，,。；;\n])(?:请|帮我|先)?(?:取消|撤销)(?:这次|刚才的|本次|当前的?)?试算(?:吧|了)?"
+                 r"(?=$|[，,。；;！!\n])", re.sub(r"[ \t]+","",text)):
+        return dict(changes={},answer="",replace_part=None,check_pickup=False,discard=True)
     read_only = explanation_only(text)
     if read_only:
         ctx["本轮意图"] = "只解释现有条件，保留当前清单和未采用的试算，只输出 answer。"
@@ -241,7 +285,8 @@ def team_draft(body, ask):
         'needed是先装配必须的零件编号完整列表，done是已经全部取到的品类编号，部分到货不算。'
         '编号从1开始。若未明确指定齐套清单不要写needed。wait是从现在起还要等的分钟，'
         'off是停机或不接单，恢复为false。minutes是离总截止的剩余分钟。work是装配时长分钟。'
-        'budget是剩余打印预算元。goal仅在明确指定优先目标时填写，尽早联调为finish，装配先开工为kit，优先拿齐全部零件为full，省钱为cost。'
+        'budget是剩余打印预算，0–10000 元，保留原值，最多两位小数，不能向上取整。'
+        'goal仅在明确指定优先目标时填写，尽早联调为finish，装配先开工为kit，优先拿齐全部零件为full，省钱为cost。'
         '小时转分钟。不能用队列人数推算时间，不能推算绝对时刻。无信息返回{}。',
         json.dumps({"parts":dict(enumerate(names,1)),**ctx,"message":text},ensure_ascii=False))
     check_pickup = raw.get("check_pickup") is True or bool(re.search(
@@ -269,8 +314,13 @@ def team_draft(body, ask):
         changes["support"] = support
     if raw.get("goal") in ("finish","kit","cost","full"):
         changes["goal"] = raw["goal"]
+    if raw.get("budget") is not None:
+        amount = raw["budget"]
+        if isinstance(amount,str) and re.fullmatch(r"[0-9]{1,5}(?:\.[0-9]{1,2})?",amount.strip()):
+            amount = float(amount) if "." in amount else int(amount)
+        changes["budget"] = budget_amount(amount)
     for key, low, high in (("wait_a",0,1440),("wait_b",0,1440),("minutes",1,10080),
-                           ("work",0,720),("budget",1,10000),("pickup",0,120)):
+                           ("work",0,720),("pickup",0,120)):
         if key in raw and raw[key] is not None:
             value=raw[key]
             if isinstance(value,str) and re.fullmatch(r"[0-9]{1,5}",value.strip()):
@@ -348,7 +398,7 @@ def measure_parts(items, resources, support=False):
                     seconds = sum(metrics[k]["seconds"] for k in loads)
                     grams = sum(metrics[k]["grams"] for k in loads)
                     choices[i,r.id] = dict(loads=loads,seconds=seconds,grams=round(grams,2),
-                        cost=round(seconds*r.hourly/3600+grams*MATERIAL_PRICE,2),
+                        cost=print_cost(seconds,r.hourly,(metrics[k]["grams"] for k in loads)),
                         size=size,angle=angle,sha256=sha256(data).hexdigest(),slices=metrics)
             if not any((i,r.id) in choices for r in resources):
                 raise ValueError(f"{i} 号件在可用设备上无法排盘。"+
@@ -393,12 +443,12 @@ def factors(records):
     for r in records:
         if not isinstance(r,dict) or r.get("device") not in ("small","large"):
             raise ValueError("请核对校准设备。")
-        ratio=number(r.get("actual"),1,10080,"实测")/number(r.get("predicted"),1,10080,"预测")
+        ratio=Fraction(number(r.get("actual"),1,10080,"实测"),number(r.get("predicted"),1,10080,"预测"))
         if not .5<=ratio<=2:
             raise ValueError("实测偏差超过两倍，请检查是否包含排队、暂停或返工。")
         groups.setdefault(r["device"],[]).append(ratio)
     from statistics import median
-    return {k:round(1+(median(a)-1)*len(a)/(len(a)+2),4) for k,a in groups.items()}
+    return {k:float(round((2+median(a)*len(a))/(len(a)+2),4)) for k,a in groups.items()}
 
 
 def schedule(body):
@@ -427,11 +477,12 @@ def schedule(body):
         raise ValueError("清单总件数不能超过 16。")
     tasks=steps(body.get("tasks",[]),len(rows))
     scale=factors(body.get("records",[]))
+    def calibrated(seconds, device):
+        ticks = round(scale.get(device,1)*10000)
+        return (seconds*ticks+9999)//10000
     work = number(body.get("work"),0,720,"装配时长")
     minutes = number(body.get("minutes"),1,10080,"剩余时间")
-    budget = body.get("budget")
-    if type(budget) not in (float,int) or not 0<=budget<=10000 or round(budget,2)!=budget:
-        raise ValueError("剩余预算请填 0–10000 元，最多两位小数。")
+    budget = budget_amount(body.get("budget"))
     pickup = number(body.get("pickup"),0,120,"单次取件耗时")
     resources,source = load_resources()
     devices = []
@@ -464,29 +515,27 @@ def schedule(body):
                 for i in seq:
                     m = choices[i,r.id]
                     start = hi+math.ceil(seconds/60)
-                    seconds += math.ceil(m["seconds"]*scale.get(r.id,1))+300*(len(m["loads"])-1)
+                    seconds += calibrated(m["seconds"],r.id)+300*(len(m["loads"])-1)
                     finish = math.ceil(seconds/60)
                     batches.append(dict(part=i,device=r.id,start=start,end=hi+finish,
                                         earliest=lo+finish,cost=m["cost"],loads=m["loads"]))
                     seconds += 300
-            def ready(key, subset):
-                return max((b[key]+pickup for b in batches if b["part"] in subset),default=0)
-            kit,full = ready("end",needed),ready("end",items)
-            if one_trip and needed.intersection(items):
-                kit = full
             cost = round(sum(b["cost"] for b in batches),2)
-            def evaluate(once):
+            def evaluate(once, field="end"):
+                arrivals={b["part"]:b[field]+pickup for b in batches}
+                full=max(arrivals.values(),default=0)
+                if once:
+                    arrivals=dict.fromkeys(items,full)
                 if not tasks:
-                    return max(full, (full if once and needed.intersection(items) else ready("end",needed))+work),[]
-                arrivals={b["part"]:full if once else b["end"]+pickup for b in batches}
+                    kit=max((arrivals.get(i,0) for i in needed),default=0)
+                    return kit,full,max(full,kit+work),[]
                 times=run_steps(tasks,arrivals)
-                return max(full,max(x["end"] for x in times)),times
-            end,times=evaluate(one_trip)
-            if tasks:
-                kit=min(t["start"] for t in times)
-            alternative,alt_steps=evaluate(not one_trip)
-            routes.append(dict(batches=batches,kit=kit,steps=times,alt_kit=min((t["start"] for t in alt_steps),default=0),alternative=alternative,full=full,finish=end,cost=cost,
-                kit_min=ready("earliest",needed),full_min=ready("earliest",items),
+                return min(t["start"] for t in times),full,max(full,max(t["end"] for t in times)),times
+            kit,full,end,times=evaluate(one_trip)
+            kit_min,full_min,_,_=evaluate(one_trip,"earliest")
+            alt_kit,_,alternative,_=evaluate(not one_trip)
+            routes.append(dict(batches=batches,kit=kit,steps=times,alt_kit=alt_kit,alternative=alternative,full=full,finish=end,cost=cost,
+                kit_min=kit_min,full_min=full_min,
                 on_time=end<=minutes,affordable=cost<=budget,
                 in_order=all(list(seq)==sorted(seq) for r,seq in queues)))
     if not routes:
@@ -500,7 +549,7 @@ def schedule(body):
         for d,clock in clocks.items():
             m=choices.get((n,d))
             if m:
-                end=clock+math.ceil(m["seconds"]*scale.get(d,1))+300*(len(m["loads"])-1)
+                end=clock+calibrated(m["seconds"],d)+300*(len(m["loads"])-1)
                 candidates.append((end,m["cost"],d))
         end,_,d=min(candidates)
         clocks[d]=end+300
@@ -508,40 +557,40 @@ def schedule(body):
     dispatch=[(n,d) for d,seq in queues.items() for n in seq]
     greedy=next(r for r in routes if [(b["part"],b["device"]) for b in r["batches"]]==dispatch)
     # Compare with the same devices and cost limit, preserving list order on each.
-    def key(r):
+    def key(r, target=goal, limit=budget, due=minutes):
         priorities = {"finish":("finish","kit","cost"),"cost":("cost","finish","kit"),
                       "kit":("kit","finish","cost"),"full":("full","finish","cost","kit")}
-        return (not r["affordable"],max(0,r["cost"]-budget),max(0,r["finish"]-minutes),
-                *(r[k] for k in priorities[goal]), r["full"])
+        return (max(0,r["cost"]-limit),max(0,r["finish"]-due),
+                *(r[k] for k in priorities[target]), r["full"])
     best = min(routes,key=key)
     baseline = min((r for r in routes if r["in_order"]),key=key)
     fastest = min(routes,key=lambda r:(not r["affordable"],max(0,r["cost"]-budget),r["full"],r["cost"],r["kit"]))
     suggestions=[]
     def opposite_key(r):
-        kit=r["alt_kit"] if tasks else (r["full"] if not one_trip and needed.intersection(items) else max((b["end"]+pickup for b in r["batches"] if b["part"] in needed),default=0))
-        return key({**r,"finish":r["alternative"],"kit":kit})
+        return key({**r,"finish":r["alternative"],"kit":r["alt_kit"]})
     other=min(routes,key=opposite_key)
     if other["affordable"] and items:
         suggestions.append(dict(label="请队友分批取" if one_trip else "只跑一趟",finish=other["alternative"],
                                 cost=other["cost"],changes={"one_trip":not one_trip}))
     for target,title in (("finish","优先完工"),("cost","优先省钱"),("full","优先取齐")):
         if goal==target:continue
-        old=goal
-        goal=target
-        candidate=min(routes,key=key)
-        goal=old
+        candidate=min(routes,key=lambda r:key(r,target=target))
         if candidate["finish"]<best["finish"] or candidate["cost"]<best["cost"] or (target=="full" and candidate["full"]<best["full"]):
             suggestions.append(dict(label=title,full=candidate["full"],finish=candidate["finish"],cost=candidate["cost"],changes={"goal":target}))
     if not best["on_time"] and best["finish"]<=10080:
-        suggestions.append(dict(label="至少延长 "+str(best["finish"]-minutes)+" 分钟",finish=best["finish"],cost=best["cost"],changes={"minutes":best["finish"]}))
+        due=best["finish"]
+        candidate=min(routes,key=lambda r:key(r,due=due))
+        suggestions.append(dict(label="至少延长 "+str(due-minutes)+" 分钟",finish=candidate["finish"],cost=candidate["cost"],changes={"minutes":due}))
     if not best["affordable"] and best["cost"]<=10000:
-        suggestions.append(dict(label="预算至少调至 "+str(math.ceil(best["cost"]))+" 元",finish=best["finish"],cost=best["cost"],changes={"budget":math.ceil(best["cost"])}))
+        limit=math.ceil(best["cost"])
+        candidate=min(routes,key=lambda r:key(r,limit=limit))
+        suggestions.append(dict(label=f"预算调至 {limit} 元",finish=candidate["finish"],cost=candidate["cost"],changes={"budget":limit}))
     for b in best["batches"]:
         b["measurement"] = choices[b["part"],b["device"]]
         for warning in dict.fromkeys(w for m in b["measurement"]["slices"].values() for w in m.get("warnings",[])):
             stats["warnings"].append(f"{b['part']} 号件 · {warning}")
     result = dict(best=best,baseline=baseline,greedy=greedy,fastest=fastest,source=source,waits=waits,goal=goal,one_trip=one_trip,support=support,
         checked=len(routes),tasks=tasks,factors=scale,suggestions=suggestions,stats=stats,generated_at=datetime.now(SHANGHAI).isoformat(timespec="seconds"),
-        ready_now=not bool(needed.intersection(items)),work=work,minutes=minutes,budget=budget,pickup=pickup)
+        ready_now=best["kit"]==0,work=work,minutes=minutes,budget=budget,pickup=pickup)
     result["audit"]=verify(body,resources,choices,result)
     return result
